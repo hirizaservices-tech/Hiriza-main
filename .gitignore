@@ -1,0 +1,23 @@
+node_modules/
+dist/
+coverage/
+.vite/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# Local Supabase CLI state and local secrets
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+supabase/.env.*
+!supabase/.env.example
+
+# Test and browser artifacts
+playwright-report/
+test-results/
+*.tsbuildinfo

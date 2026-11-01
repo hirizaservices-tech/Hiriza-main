@@ -1,0 +1,11 @@
+# Only needed if you deploy with the Supabase CLI. The function verifies the caller itself
+# (getUser + admin role check), so the gateway-level JWT check can stay off. This avoids
+# problems with projects that use the newer asymmetric JWT signing keys.
+[functions.admin-create-user]
+verify_jwt = false
+
+[functions.score-ai-interview]
+verify_jwt = false
+
+[functions.interview-turn]
+verify_jwt = false

@@ -1,0 +1,6 @@
+# Shell scripts must keep LF endings, or bash fails on Windows checkouts
+# ("$'\r': command not found") when run through Git Bash, WSL or Docker.
+*.sh text eol=lf
+# SQL and the Node test runner are fine either way, but keep them stable across platforms.
+*.sql text eol=lf
+*.mjs text eol=lf

@@ -1,0 +1,47 @@
+import { Link } from 'react-router-dom';
+import { StatusTag } from '../../components/ui';
+import { Reveal } from '../../components/Reveal';
+
+const COLUMNS = [
+  {
+    id: 'for-companies', mark: '▤', label: '01 / HIRING TEAMS', title: 'For companies', lead: 'Meet early-career candidates who have already been assessed.',
+    points: ['Post jobs and internships for the tracks you hire in.', 'Discover candidates who completed a human expert interview and agreed to be visible.', 'Filter by track, skills, and graduation year.', 'Read structured evaluations instead of relying on a resume alone.'],
+  },
+  {
+    id: 'for-startups', mark: '✳', label: '02 / BUILDERS', title: 'For startups', lead: 'Find early-career talent without running every first-round interview yourself.',
+    points: ['Use a dedicated startup account and dashboard.', 'Publish roles and internships for a fast-moving team.', 'Discover candidates verified by a human interviewer.', 'Track shortlists and conversations in one place.'],
+  },
+  {
+    id: 'for-interviewers', mark: '◎', label: '03 / EXPERT NETWORK', title: 'For interviewers', lead: 'Evaluate candidates with a clear rubric and a flexible schedule.',
+    points: ['Receive an account from the Hiriza team.', 'Set availability and supported career tracks.', 'Run interviews on your preferred meeting platform.', 'Submit a structured evaluation for every interview.'],
+  },
+];
+
+export function Audiences() {
+  return (
+    <section className="section-wrap">
+      <Reveal>
+        <div className="section-heading">
+          <span className="section-kicker">One ecosystem</span>
+          <h2 className="section-title">Better signals for the people<br />who hire and evaluate.</h2>
+          <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-muted"><StatusTag kind="building" /><span>Professional tools are being built. Accounts are created by the Hiriza team.</span></div>
+          <Link to="/professional-access" className="mt-3 inline-flex font-semibold text-brand underline underline-offset-4">Learn about professional access <span className="ml-2" aria-hidden="true">↗</span></Link>
+        </div>
+      </Reveal>
+      <div className="mt-12 grid gap-4 lg:grid-cols-3">
+        {COLUMNS.map((column, index) => (
+          <Reveal key={column.id} delay={index * 80}>
+            <article id={column.id} className="audience-card h-full p-6 sm:p-7">
+              <div className="flex items-center justify-between"><span className="grid h-11 w-11 place-items-center rounded-xl bg-[var(--surface-1)] font-display text-2xl text-brand">{column.mark}</span><span className="track-index">{column.label}</span></div>
+              <h3 className="mt-6 text-xl font-bold">{column.title}</h3>
+              <p className="mt-2 text-sm font-semibold leading-6 text-[var(--text-strong)]">{column.lead}</p>
+              <ul className="mt-5 space-y-3 text-sm leading-6 text-muted">
+                {column.points.map((point) => <li className="flex gap-3" key={point}><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" /><span>{point}</span></li>)}
+              </ul>
+            </article>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
+}

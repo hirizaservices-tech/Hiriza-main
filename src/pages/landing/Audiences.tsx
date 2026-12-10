@@ -19,28 +19,35 @@ const COLUMNS = [
 
 export function Audiences() {
   return (
-    <section className="section-wrap">
+    <section className="section-alt"><div className="section-wrap">
       <Reveal>
         <div className="section-heading">
           <span className="section-kicker">One ecosystem</span>
-          <h2 className="section-title">Better signals for the people<br />who hire and evaluate.</h2>
-          <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-muted"><StatusTag kind="building" /><span>Professional tools are being built. Accounts are created by the Hiriza team.</span></div>
-          <Link to="/professional-access" className="mt-3 inline-flex font-semibold text-brand underline underline-offset-4">Learn about professional access <span className="ml-2" aria-hidden="true">↗</span></Link>
+          <h2 className="section-title">Better signals for the people who hire and evaluate.</h2>
+          <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-muted">
+            <StatusTag kind="available" />
+            <span>Employers can register and verify their organization now. Interviewer and startup logins are provisioned by the Hiriza team.</span>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-4">
+            <Link to="/get-started?kind=work" className="btn-primary btn-sm">Create a work account</Link>
+            <Link to="/professional-access" className="link inline-flex items-center text-sm">Learn about professional access <span className="ml-1.5" aria-hidden="true">↗</span></Link>
+          </div>
         </div>
       </Reveal>
       <div className="mt-12 grid gap-4 lg:grid-cols-3">
         {COLUMNS.map((column, index) => (
           <Reveal key={column.id} delay={index * 80}>
             <article id={column.id} className="audience-card h-full p-6 sm:p-7">
-              <div className="flex items-center justify-between"><span className="grid h-11 w-11 place-items-center rounded-xl bg-[var(--surface-1)] font-display text-2xl text-brand">{column.mark}</span><span className="track-index">{column.label}</span></div>
+              <div className="flex items-center justify-between"><span className="icon-tile font-display text-xl" aria-hidden="true">{column.mark}</span><span className="track-index">{column.label}</span></div>
               <h3 className="mt-6 text-xl font-bold">{column.title}</h3>
-              <p className="mt-2 text-sm font-semibold leading-6 text-[var(--text-strong)]">{column.lead}</p>
+              <p className="mt-2 text-sm font-semibold leading-6 text-ink">{column.lead}</p>
               <ul className="mt-5 space-y-3 text-sm leading-6 text-muted">
-                {column.points.map((point) => <li className="flex gap-3" key={point}><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" /><span>{point}</span></li>)}
+                {column.points.map((point) => <li className="flex gap-3" key={point}><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true" /><span>{point}</span></li>)}
               </ul>
             </article>
           </Reveal>
         ))}
+      </div>
       </div>
     </section>
   );

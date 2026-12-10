@@ -548,7 +548,7 @@ export default function AuthPage({ mode, fixedRole }: Props) {
                 </span>
               </label>
               {errors.acceptedTerms && (
-                <p className="mt-1 text-xs font-medium text-red-700" role="alert">
+                <p className="mt-1 text-xs font-medium text-danger" role="alert">
                   {errors.acceptedTerms}
                 </p>
               )}
@@ -702,7 +702,24 @@ function friendly(message: string): string {
   if (/already registered|already exists/i.test(message))
     return 'An account with this email already exists. Try logging in instead.';
   if (/rate limit|too many/i.test(message)) return 'Too many attempts. Wait a minute and try again.';
+  if (/error sending confirmation|sending.*email|smtp|mailer/i.test(message))
+    return 'We could not send the confirmation email. If you are running locally, check your Supabase Auth SMTP/Mailpit settings or turn off "Confirm email" in Supabase Auth → Providers → Email.';
+  if (/unable to validate email|invalid format|email.*invalid/i.test(message))
+    return 'This email address was rejected by the auth server. Use a standard domain (for example name@company.com) rather than .local or localhost.';
+  if (/email not confirmed/i.test(message))
+    return 'Confirm your email address from your inbox (or local Mailpit/Inbucket) before logging in.';
+  if (/signups not allowed/i.test(message))
+    return 'New account signups are currently disabled in Supabase Auth settings.';
+  if (/database error saving new user/i.test(message))
+    return 'The database could not create your profile. Make sure all Supabase migrations have been applied.';
+  if (/failed to fetch|networkerror|fetch/i.test(message))
+    return 'Cannot reach the Supabase server. Check VITE_SUPABASE_URL in .env.local and ensure Supabase is running.';
+  if (/invalid login credentials/i.test(message))
+    return 'Incorrect email or password.';
   if (/sms|phone|provider/i.test(message))
     return "Phone sign-in isn't available right now. Use email instead.";
+  if (import.meta.env.DEV && message) {
+    return `Something went wrong: ${message}`;
+  }
   return 'Something went wrong. Check your details and try again.';
 }

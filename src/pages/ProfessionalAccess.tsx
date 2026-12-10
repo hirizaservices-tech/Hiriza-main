@@ -55,7 +55,7 @@ export default function ProfessionalAccess() {
           </p>
         </section>
 
-        <p className="mt-8 rounded-lg border border-amber/50 bg-amber-100 px-4 py-3 text-sm">
+        <p className="alert alert-warning mt-8">
           If your company already has a Hiriza organization, ask an owner or company admin to invite
           you instead of creating a second one. Their invitation is tied to your work email address.
         </p>

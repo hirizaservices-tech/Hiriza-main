@@ -35,13 +35,13 @@ type Tone = 'good' | 'warn' | 'bad' | 'info' | 'neutral';
 const ELIGIBILITY_OVERALL: Record<ApplicationEligibility['overall'], { label: string; tone: Tone }> = {
   meets_all: { label: 'Meets every listed requirement', tone: 'good' },
   review: { label: 'Worth a closer look', tone: 'warn' },
-  gaps: { label: 'Has gaps', tone: 'bad' },
+  gaps: { label: 'Has gaps', tone: 'warn' }, // skill gaps are apricot, never red
 };
 const ELIGIBILITY_LABEL: Record<EligibilityStatus, string> = {
   met: 'Met', partial: 'Partly', not_met: 'Not met', unknown: 'Not stated', not_required: '—',
 };
 const ELIGIBILITY_TONE: Record<EligibilityStatus, Tone> = {
-  met: 'good', partial: 'warn', not_met: 'bad', unknown: 'neutral', not_required: 'neutral',
+  met: 'good', partial: 'warn', not_met: 'warn', unknown: 'neutral', not_required: 'neutral',
 };
 type Tab = 'profile' | 'screening' | 'assessments' | 'history' | 'notes';
 

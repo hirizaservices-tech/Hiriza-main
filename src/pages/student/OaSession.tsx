@@ -153,7 +153,7 @@ export default function OaSession() {
                     onClick={() => setCurrent(i)}
                     aria-label={`Question ${i + 1}, ${x.selected !== null ? 'answered' : 'not answered'}${i === current ? ', current' : ''}`}
                     aria-current={i === current ? 'true' : undefined}
-                    className={`h-9 w-full rounded-lg text-sm font-semibold ${x.selected !== null ? 'bg-navy text-white' : 'border border-line bg-white text-ink'} ${i === current ? 'ring-2 ring-brand ring-offset-1' : ''}`}
+                    className={`h-9 w-full rounded-lg text-sm font-semibold ${x.selected !== null ? 'bg-brand text-white' : 'border border-line bg-white text-ink'} ${i === current ? 'ring-2 ring-brand ring-offset-1' : ''}`}
                   >
                     {i + 1}
                   </button>
@@ -182,8 +182,9 @@ export default function OaSession() {
 
 function pctBar(pct: number) {
   return (
-    <span className="h-2 overflow-hidden rounded-full bg-mist" aria-hidden="true">
-      <span className="block h-full rounded-full bg-brand" style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+    // Palette rule (PDF p.4): under 70 apricot, 70 and above teal.
+    <span className="progress" data-tone={pct >= 70 ? 'pass' : 'gap'} aria-hidden="true">
+      <span style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
     </span>
   );
 }
@@ -208,13 +209,18 @@ function ResultView({ attempt }: { attempt: Attempt }) {
       <h1 className="text-3xl font-bold">Your result</h1>
 
       {a ? (
-        <section className={`mt-6 max-w-3xl rounded-2xl p-6 ${a.passed ? 'bg-success-100' : 'bg-amber-100'}`} aria-labelledby="verdict">
-          <h2 id="verdict" className="font-sans text-xl font-bold text-ink">{a.passed ? 'You passed.' : 'You didn’t reach the pass mark this time.'}</h2>
+        // Pass/fail is the database's verdict (a.passed), coloured teal or apricot; never red.
+        <section className={`mt-6 max-w-3xl rounded-2xl border-l-4 p-6 ${a.passed ? 'border-l-pass bg-[var(--pass-bg)]' : 'border-l-gap bg-[var(--gap-bg)]'}`} aria-labelledby="verdict" data-result={a.passed ? 'pass' : 'gap'}>
+          <span className={`chip ${a.passed ? 'chip-pass' : 'chip-gap'}`}>{a.passed ? 'Passed' : 'Needs growth'}</span>
+          <h2 id="verdict" className="mt-3 font-sans text-xl font-bold text-ink">{a.passed ? 'You passed.' : 'You didn’t reach the pass mark this time.'}</h2>
           <p className="mt-1 text-sm text-ink">Score {result.score} out of 100. The pass mark is {a.pass_mark}.{a.auto_submitted ? ' Time ran out, so your saved answers were submitted automatically.' : ''}</p>
           {a.passed ? (
-            <Link to="/student/ai-interview" className="btn-primary mt-4">Go to the AI interview</Link>
+            <Link to="/student/ai-interview" className="btn-pass mt-4">Go to the AI interview</Link>
           ) : (
-            <p className="mt-3 text-sm text-ink">Review the topics below, then retake the test after the waiting period. <Link to="/student/online-assessment" className="font-medium underline">See when you can retake</Link>.</p>
+            <>
+              <p className="mt-3 text-sm text-ink">Review the topics below, then retake the test after the waiting period.</p>
+              <Link to="/student/online-assessment" className="btn-gap mt-4">See when you can retake</Link>
+            </>
           )}
         </section>
       ) : (

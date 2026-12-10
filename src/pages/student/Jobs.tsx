@@ -235,7 +235,7 @@ export default function Jobs() {
                           <span>{EXPERIENCE_LEVEL_LABEL[j.experience_level]}</span>
                           {j.track_name && <span>{j.track_name}</span>}
                         </p>
-                        {pay && <p className="mt-1.5 text-sm font-semibold text-success">{pay}</p>}
+                        {pay && <p className="mt-1.5 text-sm font-semibold text-ink">{pay}</p>}
                         {j.skills.length > 0 && (
                           <div className="row mt-2">
                             {j.skills.slice(0, 7).map((s) => (

@@ -1177,7 +1177,7 @@ function CandidatePreview({
           <span>{WORK_ARRANGEMENT_LABEL[form.workArrangement]}</span>
           <span>{[form.locationArea, form.locationCity, form.locationState, form.locationCountry].filter(Boolean).join(', ') || formatPlace(null, null)}</span>
           <span>{EXPERIENCE_LEVEL_LABEL[form.experienceLevel]}</span>
-          {pay && <span className="font-semibold text-success">{pay}</span>}
+          {pay && <span className="font-semibold text-ink">{pay}</span>}
         </p>
 
         {form.additionalLocationsText.trim() && (

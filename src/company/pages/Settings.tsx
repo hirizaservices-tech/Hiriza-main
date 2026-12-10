@@ -591,7 +591,7 @@ function RequestsPanel({ orgId, onFlash }: { orgId: string; onFlash: (f: FlashMs
               <li key={r.request_id} className="rounded-xl border border-line p-3 text-sm">
                 <span className="row justify-between gap-2">
                   <strong>{r.label}</strong>
-                  <Chip tone={r.status === 'resolved' ? 'good' : r.status === 'declined' ? 'bad' : r.status === 'cancelled' ? 'neutral' : 'warn'}>
+                  <Chip tone={r.status === 'resolved' ? 'good' : r.status === 'declined' ? 'neutral' : r.status === 'cancelled' ? 'neutral' : 'warn'}>
                     {r.status.replace('_', ' ')}
                   </Chip>
                 </span>
@@ -747,7 +747,7 @@ function IntegrationsPanel({ orgId, onFlash }: { orgId: string; onFlash: (f: Fla
                   {w.pending > 0 ? ` · ${w.pending} waiting` : ''}
                 </span>
                 {w.last_error && (
-                  <span className="block text-sm text-red-700">
+                  <span className="block text-sm text-danger">
                     Last problem{w.last_failure_at ? ` ${relativeTime(w.last_failure_at)}` : ''}: {w.last_error}
                     {!w.active && w.consecutive_failures >= 10 ? ' (paused after 10 failed deliveries)' : ''}
                   </span>

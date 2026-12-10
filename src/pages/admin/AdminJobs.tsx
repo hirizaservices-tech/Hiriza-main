@@ -107,7 +107,7 @@ export default function AdminJobs() {
                     <h2 className="listing-title truncate-1">{r.title}</h2>
                     <JobStatusChip status={r.status} />
                     {r.previously_approved && r.status === 'pending_review' && <Chip tone="info">Edited after approval</Chip>}
-                    {r.risk_flags.length > 0 && <Chip tone="bad">{r.risk_flags.length} warning(s)</Chip>}
+                    {r.risk_flags.length > 0 && <Chip tone="warn">{r.risk_flags.length} warning(s)</Chip>}
                   </div>
                   <p className="listing-meta">
                     <span>{r.org_name}</span>

@@ -233,7 +233,7 @@ export default function Interviews() {
                           r.candidate_response === 'accepted'
                             ? 'good'
                             : r.candidate_response === 'declined'
-                              ? 'bad'
+                              ? 'neutral'
                               : r.candidate_response === 'reschedule_requested'
                                 ? 'warn'
                                 : 'neutral'
@@ -518,8 +518,8 @@ function EvaluationsDialog({
                         e.recommendation === 'strong_yes' || e.recommendation === 'yes'
                           ? 'good'
                           : e.recommendation === 'neutral'
-                            ? 'warn'
-                            : 'bad'
+                            ? 'neutral'
+                            : 'warn'
                       }
                     >
                       {RECOMMENDATION_LABEL[e.recommendation]}

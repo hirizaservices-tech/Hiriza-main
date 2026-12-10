@@ -26,7 +26,7 @@ export function Avatar({ url, name, size = 56 }: { url: string | null; name: str
   ) : (
     <span
       aria-hidden="true"
-      className="inline-flex items-center justify-center rounded-full bg-navy font-display font-bold text-white"
+      className="inline-flex items-center justify-center rounded-full bg-brand-100 font-display font-bold text-brand-pressed"
       style={{ width: size, height: size, fontSize: size * 0.36 }}
     >
       {initialsOf(name)}

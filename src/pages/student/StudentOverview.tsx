@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Notice } from '../../components/ui';
+import { Notice, WorkspaceHeader } from '../../components/ui';
 import { useAuth } from '../../auth/AuthProvider';
 import { supabase } from '../../lib/supabase';
 import { EligibilityPanel, type Eligibility } from './EligibilityPanel';
@@ -58,10 +58,6 @@ export default function StudentOverview() {
     })();
   }, [session]);
 
-  // Jobs and applications come from the same functions the Company Side writes
-  // through, so these counts are never a separate copy of the truth. A failure
-  // here is not treated as an overview failure: the assessment panels above are
-  // still useful on their own.
   useEffect(() => {
     if (!supabase) return;
     let cancelled = false;
@@ -101,68 +97,116 @@ export default function StudentOverview() {
   const step = trackName === undefined ? null : nextStep(trackName, rows, elig);
 
   return (
-    <div>
-      <h1 className="text-3xl font-bold">{name ? `Welcome, ${name.split(' ')[0]}` : 'Welcome'}</h1>
-      <p className="mt-2 max-w-2xl text-muted">Here’s where you are and what to do next.</p>
-      {error && <div className="mt-6 max-w-2xl"><Notice tone="error">We couldn’t load your overview. Try again in a moment.</Notice></div>}
+    <div className="stack-lg">
+      <WorkspaceHeader
+        title={name ? `Welcome, ${name.split(' ')[0]}` : 'Welcome'}
+        subtitle="Here’s where you are in your preparation and job applications."
+        actions={<Link to="/student/jobs" className="btn-secondary btn-sm">Browse jobs</Link>}
+      />
+
+      {error && <Notice tone="error">We couldn’t load your overview. Try again in a moment.</Notice>}
 
       {step && (
-        <section className="mt-8 max-w-3xl rounded-2xl bg-navy p-6 text-white" aria-labelledby="next">
-          <h2 id="next" className="font-display text-lg font-bold text-white">Your next step</h2>
-          <p className="mt-2 text-white/90">{step.text}</p>
-          {step.to && <Link to={step.to} className="mt-4 inline-flex items-center rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-navy hover:bg-mist">{step.cta}</Link>}
+        <section className="card card-pad bg-lavender" aria-labelledby="next">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0 max-w-2xl">
+              <span className="chip chip-violet">Recommended next step</span>
+              <h2 id="next" className="mt-2.5 font-display text-lg font-bold text-ink">Your next step</h2>
+              <p className="mt-1 text-sm text-body">{step.text}</p>
+            </div>
+            {step.to && <Link to={step.to} className="btn-primary shrink-0">{step.cta}</Link>}
+          </div>
         </section>
       )}
 
-      <div className="mt-6 grid max-w-3xl gap-4 sm:grid-cols-2">
-        <section className="rounded-2xl border border-line bg-white p-6">
-          <h2 className="text-lg font-bold">Career track</h2>
-          <p className="mt-2 text-sm">{trackName === undefined ? 'Loading…' : trackName ?? 'Not selected yet'}</p>
-          <Link to="/student/profile" className="mt-3 inline-block text-sm font-medium text-brand underline">{trackName ? 'Change track' : 'Choose a track'}</Link>
-        </section>
-        <section className="rounded-2xl border border-line bg-white p-6">
-          <h2 className="text-lg font-bold">Jobs</h2>
-          <p className="mt-2 text-sm">
-            {jobs === null
-              ? 'Loading…'
-              : jobs.openings === 0
-                ? 'No openings from verified employers right now.'
-                : `${jobs.openings} opening${jobs.openings === 1 ? '' : 's'} from verified employers.`}
-          </p>
-          <Link to="/student/jobs" className="mt-3 inline-block text-sm font-medium text-brand underline">
-            Browse jobs
-          </Link>
-        </section>
-        <section className="rounded-2xl border border-line bg-white p-6">
-          <h2 className="text-lg font-bold">My applications</h2>
-          <p className="mt-2 text-sm">
-            {jobs === null
-              ? 'Loading…'
-              : jobs.active === 0
-                ? 'Nothing in progress.'
-                : `${jobs.active} application${jobs.active === 1 ? '' : 's'} in progress.`}
-          </p>
-          {jobs?.nextInterviewAt && (
-            <p className="mt-1 text-sm font-medium text-success">
-              Interview on {new Date(jobs.nextInterviewAt).toLocaleString()}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <section className="card card-pad flex flex-col justify-between">
+          <div>
+            <p className="tile-label">Career track</p>
+            <h2 className="mt-2 font-display text-lg font-bold text-ink">
+              {trackName === undefined ? (
+                <span className="skeleton inline-block h-6 w-40 align-middle" />
+              ) : (
+                trackName ?? 'Not selected yet'
+              )}
+            </h2>
+            <p className="mt-1.5 text-sm text-muted">
+              {trackName ? 'Your assessments and rubric follow this track.' : 'Pick a track to unlock your online assessment.'}
             </p>
-          )}
-          {jobs != null && jobs.unread > 0 && (
-            <p className="mt-1 text-sm font-medium text-brand">
-              {jobs.unread} unread message{jobs.unread === 1 ? '' : 's'} from employers
-            </p>
-          )}
-          <Link to="/student/applications" className="mt-3 inline-block text-sm font-medium text-brand underline">
-            Track applications
-          </Link>
+          </div>
+          <div className="mt-4">
+            <Link to="/student/profile" className="link text-sm">{trackName ? 'Change track' : 'Choose a track'}</Link>
+          </div>
         </section>
-        <section className="rounded-2xl border border-line bg-white p-6">
-          <h2 className="text-lg font-bold">Human interview</h2>
-          <p className="mt-2 text-sm text-muted">Not open yet. It needs a qualifying AI interview score in your current track.</p>
-          <Link to="/student/human-interview" className="mt-3 inline-block text-sm font-medium text-brand underline">See details</Link>
+
+        <section className="card card-pad flex flex-col justify-between">
+          <div>
+            <p className="tile-label">Verified openings</p>
+            <h2 className="mt-2 font-display text-lg font-bold text-ink">
+              {jobs === null ? (
+                <span className="skeleton inline-block h-6 w-36 align-middle" />
+              ) : jobs.openings === 0 ? (
+                'No openings right now'
+              ) : (
+                `${jobs.openings} open role${jobs.openings === 1 ? '' : 's'}`
+              )}
+            </h2>
+            <p className="mt-1.5 text-sm text-muted">Openings from employers verified by Hiriza.</p>
+          </div>
+          <div className="mt-4">
+            <Link to="/student/jobs" className="link text-sm">Browse jobs</Link>
+          </div>
+        </section>
+
+        <section className="card card-pad flex flex-col justify-between">
+          <div>
+            <p className="tile-label">My applications</p>
+            <h2 className="mt-2 font-display text-lg font-bold text-ink">
+              {jobs === null ? (
+                <span className="skeleton inline-block h-6 w-36 align-middle" />
+              ) : jobs.active === 0 ? (
+                'Nothing in progress'
+              ) : (
+                `${jobs.active} active application${jobs.active === 1 ? '' : 's'}`
+              )}
+            </h2>
+            {jobs?.nextInterviewAt && (
+              <p className="mt-1.5 text-sm font-medium text-pass-800">
+                Interview on {new Date(jobs.nextInterviewAt).toLocaleString()}
+              </p>
+            )}
+            {jobs != null && jobs.unread > 0 && (
+              <p className="mt-1 text-sm font-medium text-brand">
+                {jobs.unread} unread message{jobs.unread === 1 ? '' : 's'} from employers
+              </p>
+            )}
+          </div>
+          <div className="mt-4 flex flex-wrap gap-4">
+            <Link to="/student/applications" className="link text-sm">Track applications</Link>
+            {jobs != null && jobs.unread > 0 && (
+              <Link to="/student/messages" className="link text-sm">Open messages</Link>
+            )}
+          </div>
+        </section>
+
+        <section className="card card-pad flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <p className="tile-label">Human interview</p>
+              <span className="chip chip-neutral">In development</span>
+            </div>
+            <h2 className="mt-2 font-display text-lg font-bold text-ink">Expert evaluation</h2>
+            <p className="mt-1.5 text-sm text-muted">
+              Not open yet. Requires a qualifying AI interview score in your current track.
+            </p>
+          </div>
+          <div className="mt-4">
+            <Link to="/student/human-interview" className="link text-sm">See details</Link>
+          </div>
         </section>
       </div>
-      {elig && <div className="mt-4 max-w-3xl"><EligibilityPanel elig={elig} /></div>}
+
+      {elig && <EligibilityPanel elig={elig} />}
     </div>
   );
 }

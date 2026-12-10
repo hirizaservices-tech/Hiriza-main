@@ -75,7 +75,7 @@ function Readiness({ rows }: { rows: Readiness[] | null }) {
                     <td className="px-4 py-3">{r.hard_approved} / {r.need_hard}</td>
                     <td className="px-4 py-3">{r.draft_total}</td>
                     <td className="px-4 py-3">
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${!ready ? 'bg-amber-100 text-ink' : rich ? 'bg-success-100 text-success' : 'bg-mist text-ink'}`}>
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${!ready ? 'bg-amber-100 text-gap-800' : rich ? 'bg-success-100 text-success' : 'bg-mist text-ink'}`}>
                         {!ready ? 'Not ready' : rich ? 'Ready, large bank' : 'Ready, repeats likely'}
                       </span>
                     </td>

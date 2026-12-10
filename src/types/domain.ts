@@ -573,7 +573,7 @@ export const APPLICATION_STATUS_TONE: Record<
   interview: 'good',
   offer: 'good',
   hired: 'good',
-  rejected: 'bad',
+  rejected: 'neutral', // a decision, not an error: red is for real errors only
   withdrawn: 'neutral',
 };
 

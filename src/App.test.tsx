@@ -33,8 +33,10 @@ beforeAll(async () => {
 afterAll(() => vi.unstubAllEnvs());
 
 describe('landing page content rules', () => {
-  it('uses the current slogan and not the old one', () => {
+  it('uses the current headline and slogan and not the old one', () => {
     const html = render('/');
+    expect(html).toContain('Learn. Grow.');
+    expect(html).toContain('Get Hired.');
     expect(html).toContain('Build Careers.');
     expect(html).toContain('Power Ventures.');
     expect(html).not.toContain('Grow Skills');

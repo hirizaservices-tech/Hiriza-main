@@ -160,7 +160,7 @@ function InterviewCard({
 
       {row.candidate_response && row.candidate_response !== 'pending' && (
         <p className="muted-sm mt-3">
-          <Chip tone={row.candidate_response === 'accepted' ? 'good' : row.candidate_response === 'declined' ? 'bad' : 'warn'}>
+          <Chip tone={row.candidate_response === 'accepted' ? 'good' : row.candidate_response === 'declined' ? 'neutral' : 'warn'}>
             {INTERVIEW_RESPONSE_LABEL[row.candidate_response]}
           </Chip>{' '}
           {row.candidate_response_note}

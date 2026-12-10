@@ -1064,7 +1064,7 @@ function VerificationHistory({ orgId }: { orgId: string }) {
           <li key={h.attempt} className="timeline-item">
             <p className="text-sm">
               <strong>Attempt {h.attempt}</strong> submitted {formatDate(h.submitted_at)} ·{' '}
-              <Chip tone={h.decision === 'verified' ? 'good' : h.decision === 'rejected' ? 'bad' : 'neutral'}>
+              <Chip tone={h.decision === 'verified' ? 'good' : h.decision === 'rejected' ? 'warn' : 'neutral'}>
                 {h.decision}
               </Chip>
             </p>

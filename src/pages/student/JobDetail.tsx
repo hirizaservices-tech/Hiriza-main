@@ -165,7 +165,7 @@ export default function JobDetail() {
                 {job.openings} opening{job.openings === 1 ? '' : 's'}
               </span>
             </p>
-            {pay && <p className="mt-3 font-display text-lg font-bold text-success">{pay}</p>}
+            {pay && <p className="mt-3 font-display text-lg font-bold text-ink">{pay}</p>}
             {job.min_experience_years != null && (
               <p className="muted-sm mt-1">
                 {job.min_experience_years} year{job.min_experience_years === 1 ? '' : 's'} of

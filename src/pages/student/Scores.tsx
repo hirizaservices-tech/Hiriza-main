@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Notice } from '../../components/ui';
+import { EmptyPanel, LoadingRows, Notice, WorkspaceHeader } from '../../components/ui';
 import { supabase } from '../../lib/supabase';
 import { EligibilityPanel, type Eligibility } from './EligibilityPanel';
 
@@ -30,30 +30,64 @@ export default function Scores() {
   }, []);
 
   return (
-    <div>
-      <h1 className="text-3xl font-bold">Scores</h1>
-      <p className="mt-2 max-w-2xl text-muted">Every result from your assessments, across all tracks you’ve tried. A score shows how your answers did against a rubric; it isn’t proof of everything you can do.</p>
-      {error && <div className="mt-6 max-w-2xl"><Notice tone="error">{error}</Notice></div>}
-      {elig && <div className="mt-6 max-w-3xl"><EligibilityPanel elig={elig} /></div>}
+    <div className="stack-lg">
+      <WorkspaceHeader
+        title="Scores"
+        subtitle="Every result from your assessments, across all tracks you’ve tried. A score shows how your answers did against a rubric; it isn’t proof of everything you can do."
+      />
 
-      <section className="mt-8 max-w-3xl" aria-labelledby="history">
-        <h2 id="history" className="text-xl font-bold">Your results</h2>
-        {results && results.length === 0 && <p className="mt-2 text-sm text-muted">No results yet. Start with the <Link className="text-brand underline" to="/student/online-assessment">online assessment</Link>.</p>}
+      {error && <Notice tone="error">{error}</Notice>}
+      {!error && results === null && supabase && <LoadingRows label="Loading your scores…" rows={3} />}
+      {elig && <EligibilityPanel elig={elig} />}
+
+      <section aria-labelledby="history" className="stack">
+        <h2 id="history" className="font-display text-xl font-bold text-ink">Your results</h2>
+        {results && results.length === 0 && (
+          <EmptyPanel
+            title="No assessment results yet"
+            text="Start with the online assessment to establish your baseline and unlock the AI interview."
+            action={<Link className="btn-primary btn-sm" to="/student/online-assessment">Start online assessment</Link>}
+          />
+        )}
         {results && results.length > 0 && (
-          <ul className="mt-3 divide-y divide-line rounded-2xl border border-line bg-white">
-            {results.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm">
-                <div>
-                  <p className="font-medium">{r.assessment_sessions?.assessment_templates?.title ?? 'Assessment'} · {r.assessment_sessions?.assessment_templates?.career_tracks?.name ?? ''}</p>
-                  <p className="text-muted">{new Date(r.created_at).toLocaleDateString()}{r.is_demo ? ' · Simulated, not a real evaluation' : ''}</p>
-                </div>
-                <div className="flex items-center gap-4">
-                  <span className="font-display text-2xl font-bold text-navy">{r.score}</span>
-                  <Link className="btn-quiet" to={`/student/session/${r.session_id}`}>View</Link>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <div className="table-wrap">
+            <table className="dtable">
+              <thead>
+                <tr>
+                  <th>Assessment</th>
+                  <th>Track</th>
+                  <th>Date</th>
+                  <th className="dtable-num">Score</th>
+                  <th>Status</th>
+                  <th className="dtable-num">Report</th>
+                </tr>
+              </thead>
+              <tbody>
+                {results.map((r) => {
+                  const passed = r.score >= 70;
+                  return (
+                    <tr key={r.id}>
+                      <td className="font-semibold text-ink">
+                        {r.assessment_sessions?.assessment_templates?.title ?? 'Assessment'}
+                        {r.is_demo && <span className="ml-2 chip chip-neutral">Simulated</span>}
+                      </td>
+                      <td className="text-body">{r.assessment_sessions?.assessment_templates?.career_tracks?.name ?? '—'}</td>
+                      <td className="text-muted">{new Date(r.created_at).toLocaleDateString()}</td>
+                      <td className="dtable-num font-display text-lg font-bold text-ink">{r.score}%</td>
+                      <td>
+                        <span className={`chip ${passed ? 'chip-pass' : 'chip-gap'}`}>
+                          {passed ? 'Strong' : 'Needs growth'}
+                        </span>
+                      </td>
+                      <td className="dtable-num">
+                        <Link className="btn-secondary btn-sm" to={`/student/session/${r.session_id}`}>View report</Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </div>

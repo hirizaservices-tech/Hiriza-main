@@ -276,7 +276,7 @@ function SkillsSection({ uid, skills, onChange }: { uid: string; skills: Skill[]
         <input id="new-skill" className="input" placeholder="Add a skill" value={value} onChange={(e) => setValue(e.target.value)} />
         <button className="btn-secondary">Add</button>
       </form>
-      {error && <p className="mt-2 text-xs font-medium text-red-700" role="alert">{error}</p>}
+      {error && <p className="mt-2 text-xs font-medium text-danger" role="alert">{error}</p>}
     </Panel>
   );
 }
@@ -332,7 +332,7 @@ function ProjectsSection({ uid, projects, onChange }: { uid: string; projects: P
           <textarea id="p-desc" rows={2} className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
         </Field>
         <div><button className="btn-secondary">Add project</button></div>
-        {errors.form && <p className="text-xs font-medium text-red-700" role="alert">{errors.form}</p>}
+        {errors.form && <p className="text-xs font-medium text-danger" role="alert">{errors.form}</p>}
       </form>
     </Panel>
   );
@@ -388,7 +388,7 @@ function ExperienceSection({ uid, items, onChange }: { uid: string; items: Exper
           <textarea id="x-desc" rows={2} className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
         </Field>
         <div><button className="btn-secondary">Add experience</button></div>
-        {errors.form && <p className="text-xs font-medium text-red-700" role="alert">{errors.form}</p>}
+        {errors.form && <p className="text-xs font-medium text-danger" role="alert">{errors.form}</p>}
       </form>
     </Panel>
   );

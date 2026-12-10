@@ -130,7 +130,7 @@ export function ErrorState({
 }) {
   return (
     <div className="state-block" role="alert">
-      <span className="state-icon" aria-hidden="true" style={{ color: '#b3261e', background: '#fdecea' }}>
+      <span className="state-icon" aria-hidden="true" style={{ color: 'var(--error)', background: 'var(--error-bg)' }}>
         <IconAlert />
       </span>
       <p className="state-title">Something went wrong</p>
@@ -154,7 +154,7 @@ export function Flash({
   children: ReactNode;
   onDismiss?: () => void;
 }) {
-  const cls = tone === 'error' ? 'banner-bad' : tone === 'success' ? 'banner-info' : 'banner-info';
+  const cls = tone === 'error' ? 'banner-bad' : tone === 'success' ? 'banner-good' : 'banner-info';
   return (
     <div className={`banner ${cls}`} role={tone === 'error' ? 'alert' : 'status'}>
       <span className="banner-grow">{children}</span>
@@ -199,7 +199,7 @@ export function ApplicationStatusChip({
 const JOB_TONE: Record<JobStatus, Tone> = {
   draft: 'neutral',
   pending_review: 'violet',
-  rejected: 'bad',
+  rejected: 'warn', // needs attention (fixable), never red
   published: 'good',
   paused: 'warn',
   closed: 'neutral',
@@ -219,7 +219,7 @@ const INTERVIEW_TONE: Record<InterviewStatus, Tone> = {
   rescheduled: 'warn',
   completed: 'good',
   cancelled: 'neutral',
-  no_show: 'bad',
+  no_show: 'neutral',
 };
 
 export function InterviewStatusChip({ status }: { status: InterviewStatus }) {
@@ -237,7 +237,7 @@ export function VerificationChip({ status }: { status: OrgVerificationStatus }) 
   const map: Record<OrgVerificationStatus, { tone: Tone; label: string }> = {
     verified: { tone: 'good', label: 'Verified' },
     pending: { tone: 'warn', label: 'Awaiting review' },
-    rejected: { tone: 'bad', label: 'Needs attention' },
+    rejected: { tone: 'warn', label: 'Needs attention' },
     unverified: { tone: 'neutral', label: 'Not verified' },
   };
   const { tone, label } = map[status];
@@ -541,7 +541,7 @@ export function FormRow({
         </p>
       )}
       {error && (
-        <p id={errId} className="mt-1 text-xs font-medium text-red-700" role="alert">
+        <p id={errId} className="mt-1 text-xs font-medium text-danger" role="alert">
           {error}
         </p>
       )}
@@ -741,7 +741,7 @@ export function BarChart({
         <span className="chart-key">
           <span
             className="chart-swatch"
-            style={{ background: 'color-mix(in srgb, var(--color-violet) 55%, transparent)' }}
+            style={{ background: 'var(--violet-100)' }}
             aria-hidden="true"
           />
           {secondaryLabel}

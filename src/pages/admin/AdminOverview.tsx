@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Notice } from '../../components/ui';
+import { Link } from 'react-router-dom';
+import { Notice, WorkspaceHeader } from '../../components/ui';
 import { supabase } from '../../lib/supabase';
 
 interface Overview { students: number; interviewers: number; companies: number; startups: number; students_with_track: number }
@@ -16,33 +17,55 @@ export default function AdminOverview() {
   }, []);
 
   const metrics = overview ? ([
-    ['Students', overview.students],
-    ['Students with a track', overview.students_with_track],
-    ['Interviewers', overview.interviewers],
-    ['Companies', overview.companies],
-    ['Startups', overview.startups],
+    { label: 'Students', value: overview.students, accent: '' },
+    { label: 'With a track', value: overview.students_with_track, accent: 'tile-accent-violet' },
+    { label: 'Companies', value: overview.companies, accent: 'tile-accent-success' },
+    { label: 'Interviewers', value: overview.interviewers, accent: '' },
+    { label: 'Startups', value: overview.startups, accent: 'tile-accent-amber' },
   ] as const) : [];
 
   return (
-    <div>
-      <h1 className="text-3xl font-bold">Overview</h1>
-      {error && <div className="mt-6 max-w-2xl"><Notice tone="error">Couldn’t load administrator data. Check that your account has the admin role.</Notice></div>}
+    <div className="stack-lg">
+      <WorkspaceHeader
+        title="Platform overview"
+        subtitle="Real-time counts across candidate, employer, and evaluation accounts."
+        actions={
+          <div className="row">
+            <Link to="/admin/companies" className="btn-secondary btn-sm">Verify companies</Link>
+            <Link to="/admin/jobs" className="btn-primary btn-sm">Moderate jobs</Link>
+          </div>
+        }
+      />
+
+      {error && <Notice tone="error">Couldn’t load administrator data. Check that your account has the admin role.</Notice>}
+
+      {!error && !overview && supabase && (
+        <div className="tile-grid" aria-busy="true" role="status">
+          <span className="sr-only">Loading overview…</span>
+          {Array.from({ length: 5 }, (_, i) => (
+            <div key={i} className="skeleton" style={{ height: '6.1rem' }} />
+          ))}
+        </div>
+      )}
+
       {overview && (
         <>
-          <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {metrics.map(([label, value]) => (
-              <div key={label} className="rounded-xl border border-line bg-white p-4">
-                <dt className="text-sm text-muted">{label}</dt>
-                <dd className="mt-1 font-display text-3xl font-bold text-navy">{value}</dd>
+          <dl className="tile-grid">
+            {metrics.map((m) => (
+              <div key={m.label} className="tile">
+                <span className={`tile-accent ${m.accent}`} aria-hidden="true" />
+                <dt className="tile-label">{m.label}</dt>
+                <dd className="tile-value">{m.value}</dd>
               </div>
             ))}
           </dl>
-          {overview.students === 0 && <p className="mt-3 text-sm text-muted">No students have registered yet.</p>}
+          {overview.students === 0 && <p className="text-sm text-muted">No students have registered yet.</p>}
         </>
       )}
-      <div className="mt-8 max-w-2xl">
-        <Notice tone="info">Student profile details (names, emails, colleges, resumes) are hidden from administrators. Assessment activity appears under anonymous candidate codes.</Notice>
-      </div>
+
+      <Notice tone="info">
+        Student profile details (names, emails, colleges, resumes) are hidden from administrators. Assessment activity appears under anonymous candidate codes.
+      </Notice>
     </div>
   );
 }

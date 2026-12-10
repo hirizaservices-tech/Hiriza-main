@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { Logo } from '../components/Logo';
-import { DarkModeToggle } from '../components/ui/DarkModeToggle';
 import { useCompany } from './CompanyProvider';
 import { useRpcAction, useRpcQuery, signedUrl } from './useRpc';
 import {
@@ -223,7 +222,6 @@ export default function CompanyShell() {
         </Link>
         <div className="row">
           <NotificationBell />
-          <DarkModeToggle />
           <button
             className="btn-secondary btn-sm"
             aria-expanded={menuOpen}
@@ -255,7 +253,6 @@ export default function CompanyShell() {
               </div>
               <div className="row">
                 <NotificationBell />
-                <DarkModeToggle />
               </div>
             </div>
             <Outlet />

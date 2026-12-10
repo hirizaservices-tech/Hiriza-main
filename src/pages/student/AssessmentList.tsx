@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Notice } from '../../components/ui';
+import { EmptyPanel, LoadingRows, Notice, WorkspaceHeader } from '../../components/ui';
 import { supabase } from '../../lib/supabase';
 import { studentMessage } from '../../lib/errors';
 import { STAGES, TOTAL_QUESTIONS } from '../../../supabase/functions/_shared/interview.ts';
@@ -59,34 +59,56 @@ export default function AssessmentList({ kind }: { kind: 'oa' | 'ai_interview' }
   }
 
   return (
-    <div>
-      <h1 className="text-3xl font-bold">{copy.heading}</h1>
-      <p className="mt-2 max-w-2xl text-muted">{copy.intro} Neither one guarantees a job; they show what you can do today.</p>
+    <div className="stack-lg">
+      <WorkspaceHeader
+        title={copy.heading}
+        subtitle={`${copy.intro} Neither one guarantees a job; they show what you can do today.`}
+        actions={<Link to="/student/scores" className="btn-secondary btn-sm">View scores</Link>}
+      />
 
-      {error && <div className="mt-6 max-w-2xl"><Notice tone="error">{error}</Notice></div>}
-      {!rows && !error && <p className="mt-8 text-muted" role="status">Loading…</p>}
+      {error && <Notice tone="error">{error}</Notice>}
+      {!rows && !error && <LoadingRows label={`Loading ${copy.heading.toLowerCase()}…`} rows={2} />}
 
       {rows && rows.length === 0 && (
-        <div className="mt-8 max-w-2xl">
-          <Notice tone="warn">Select a career track on <Link className="underline" to="/student/profile">your profile</Link> to see the {copy.heading.toLowerCase()} for it.</Notice>
-        </div>
+        <EmptyPanel
+          title={`No ${copy.heading.toLowerCase()} available yet`}
+          text={`Select a career track on your profile to see the ${copy.heading.toLowerCase()} for it.`}
+          action={<Link className="btn-primary btn-sm" to="/student/profile">Choose career track</Link>}
+        />
       )}
 
       {rows && rows.length > 0 && (
-        <ul className="mt-8 grid max-w-3xl gap-4">
+        <ul className="grid gap-4">
           {rows.map((r) => (
-            <li key={r.template_id} className="rounded-2xl border border-line bg-white p-6">
-              <h2 className="text-xl font-bold">{r.title}</h2>
-              <p className="text-sm text-brand">
-                {copy.badge} · {r.kind === 'ai_interview' ? `about ${TOTAL_QUESTIONS} questions` : `${r.question_count} questions`}
-                {r.duration_minutes ? ` · ${r.kind === 'ai_interview' ? 'up to ' : ''}${r.duration_minutes} minutes` : ''}
-                {r.kind === 'oa' ? (r.negative_mark && r.negative_mark > 0 ? ' · wrong answers lose marks' : ' · no negative marking') : ''}
-              </p>
-              <p className="mt-3 text-sm text-muted">{r.instructions}</p>
+            <li key={r.template_id} className="card card-pad">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-xl font-bold text-ink">{r.title}</h2>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <span className="chip chip-violet">{copy.badge}</span>
+                    <span className="chip chip-neutral">
+                      {r.kind === 'ai_interview' ? `About ${TOTAL_QUESTIONS} questions` : `${r.question_count} questions`}
+                    </span>
+                    {r.duration_minutes && (
+                      <span className="chip chip-neutral">
+                        {r.kind === 'ai_interview' ? 'Up to ' : ''}{r.duration_minutes} minutes
+                      </span>
+                    )}
+                    {r.kind === 'oa' && (
+                      <span className="chip chip-neutral">
+                        {r.negative_mark && r.negative_mark > 0 ? 'Negative marking' : 'No negative marking'}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <p className="mt-4 text-sm leading-relaxed text-body">{r.instructions}</p>
+
               {r.kind === 'ai_interview' && !r.open_session_id && !r.blocked_reason && (
-                <div className="mt-4 rounded-xl border border-line bg-mist p-4 text-sm">
-                  <h3 className="font-sans text-base font-semibold text-ink">Before you start</h3>
-                  <ul className="mt-2 list-disc space-y-1.5 pl-5 text-ink">
+                <div className="mt-5 rounded-xl border border-line bg-mist p-5 text-sm">
+                  <h3 className="font-display text-base font-bold text-ink">Before you start</h3>
+                  <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-body">
                     <li>This interview is run and evaluated by AI, not by a person.</li>
                     <li>It covers {STAGES.map((s) => s.label.toLowerCase()).join(', ')}, with follow-up questions based on your answers.</li>
                     <li>The AI reads your answers and a summary of your skills, projects, and experience from your profile and resume. Your name, email, phone number, and links are removed first. This text is sent to a third-party AI provider to write the questions and your report.</li>
@@ -95,24 +117,27 @@ export default function AssessmentList({ kind }: { kind: 'oa' | 'ai_interview' }
                     <li>If you use your camera, the picture and any face checks stay in your browser. Hiriza doesn’t record, upload, or store video.</li>
                     <li>While the interview is open, Hiriza notes when you leave the interview tab, paste text into an answer, or the camera stops. These notes are for human review and never change your score automatically. They come from your own browser, so they can be wrong.</li>
                   </ul>
-                  <label className="mt-3 flex cursor-pointer items-start gap-2 font-medium text-ink">
-                    <input type="checkbox" className="mt-1" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-                    <span>I’ve read this and I agree to take the interview.</span>
-                  </label>
-                  <label className="mt-2 flex cursor-pointer items-start gap-2 font-medium text-ink">
-                    <input type="checkbox" className="mt-1" checked={cameraOk} onChange={(e) => setCameraOk(e.target.checked)} />
-                    <span>{r.camera_required ? 'I agree to use my camera during the interview (required).' : 'I’d like to turn on my camera during the interview (optional).'}</span>
-                  </label>
+                  <div className="mt-4 space-y-2.5 border-t border-line pt-4">
+                    <label className="flex cursor-pointer items-start gap-2.5 font-medium text-ink">
+                      <input type="checkbox" className="mt-1" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+                      <span>I’ve read this and I agree to take the interview.</span>
+                    </label>
+                    <label className="flex cursor-pointer items-start gap-2.5 font-medium text-ink">
+                      <input type="checkbox" className="mt-1" checked={cameraOk} onChange={(e) => setCameraOk(e.target.checked)} />
+                      <span>{r.camera_required ? 'I agree to use my camera during the interview (required).' : 'I’d like to turn on my camera during the interview (optional).'}</span>
+                    </label>
+                  </div>
                 </div>
               )}
-              <div className="mt-4">
+
+              <div className="mt-5">
                 {r.open_session_id ? (
                   <Link className="btn-primary" to={`/student/session/${r.open_session_id}`}>Continue your attempt</Link>
                 ) : r.blocked_reason ? (
-                  <p className="text-sm font-medium text-ink" role="status">{r.blocked_reason}</p>
+                  <div className="alert alert-warning" role="status">{r.blocked_reason}</div>
                 ) : (
                   <button className="btn-primary" disabled={busyId === r.template_id} onClick={() => void start(r)}>
-                    {busyId === r.template_id ? 'Starting…' : 'Start'}
+                    {busyId === r.template_id ? 'Starting…' : `Start ${copy.heading.toLowerCase()}`}
                   </button>
                 )}
               </div>

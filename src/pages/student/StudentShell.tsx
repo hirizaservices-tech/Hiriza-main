@@ -22,11 +22,11 @@ export function useStudentShell(): ShellState {
 
 export function Avatar({ url, name, size = 56 }: { url: string | null; name: string; size?: number }) {
   return url ? (
-    <img src={url} alt="" width={size} height={size} className="rounded-full object-cover" style={{ width: size, height: size }} />
+    <img src={url} alt="" width={size} height={size} className="rounded-full object-cover" style={{ width: size, height: size }} decoding="async" />
   ) : (
     <span
       aria-hidden="true"
-      className="inline-flex items-center justify-center rounded-full bg-navy font-display font-bold text-white"
+      className="inline-flex items-center justify-center rounded-full bg-brand-100 font-display font-bold text-brand-pressed"
       style={{ width: size, height: size, fontSize: size * 0.36 }}
     >
       {initialsOf(name)}
@@ -42,17 +42,21 @@ export default function StudentShell() {
 
   const refresh = useCallback(async () => {
     if (!supabase) return;
-    const [p, sp] = await Promise.all([
-      supabase.from('profiles').select('full_name').eq('id', uid).maybeSingle(),
-      supabase.from('student_profiles').select('avatar_path').eq('user_id', uid).maybeSingle(),
-    ]);
-    setName(p.data?.full_name ?? '');
-    const path = sp.data?.avatar_path as string | null | undefined;
-    if (path) {
-      const signed = await supabase.storage.from('avatars').createSignedUrl(path, 3600);
-      setAvatarUrl(signed.data?.signedUrl ?? null);
-    } else {
-      setAvatarUrl(null);
+    try {
+      const [p, sp] = await Promise.all([
+        supabase.from('profiles').select('full_name').eq('id', uid).maybeSingle(),
+        supabase.from('student_profiles').select('avatar_path').eq('user_id', uid).maybeSingle(),
+      ]);
+      if (p.error || sp.error) return;
+      const path = sp.data?.avatar_path as string | null | undefined;
+      const signed = path
+        ? await supabase.storage.from('avatars').createSignedUrl(path, 3600)
+        : null;
+      if (signed?.error) return;
+      setName(p.data?.full_name ?? '');
+      setAvatarUrl(signed?.data?.signedUrl ?? null);
+    } catch {
+      // Keep the last successfully loaded shell identity during temporary outages.
     }
   }, [uid]);
 

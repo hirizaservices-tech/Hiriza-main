@@ -11,17 +11,14 @@
 //  5. If the AI is unavailable, a plain deterministic question is used so the interview never stalls.
 //  6. With no API key configured, the questions are labelled as simulated and the result can never count.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import { withBrowserAccess } from '../_shared/browserAccess.ts';
 import { extractText, getDocumentProxy } from 'npm:unpdf';
 import { CLOSING_TEXT, MAX_ANSWER_CHARS, TOTAL_QUESTIONS, buildContext, buildQuestionPrompt, fallbackQuestion, nextAction, parseQuestionReply, positionFor, redactContactDetails, type ProfileFacts, type Turn } from '../_shared/interview.ts';
 import { callLlm, resolveProvider, type LlmConfig } from '../_shared/llm.ts';
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+// CORS headers are added by withBrowserAccess (only the HIRIZA site's origin).
 const json = (status: number, body: Record<string, unknown>) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 const cfg: LlmConfig = {
   anthropicModel: Deno.env.get('AI_MODEL') ?? 'claude-sonnet-5-5',
@@ -83,8 +80,7 @@ async function buildStoredContext(admin: Admin, studentId: string): Promise<Stor
   return { summary, facts: lite };
 }
 
-Deno.serve(async (req: Request) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+Deno.serve(withBrowserAccess(async (req: Request) => {
   if (req.method !== 'POST') return json(405, { error: 'Use POST.' });
 
   const url = Deno.env.get('SUPABASE_URL');
@@ -196,4 +192,4 @@ Deno.serve(async (req: Request) => {
     if (last && last.role === 'interviewer') return json(200, questionView(last, simulated));
   }
   return json(200, { done: false, question: q.question, turnNo: turns.length + 1, questionNo: position.questionNo, total: TOTAL_QUESTIONS, stage: position.stage, stageLabel: position.stageLabel, simulated });
-});
+}));

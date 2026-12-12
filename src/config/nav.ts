@@ -11,6 +11,10 @@ export interface NavItem {
 export const STUDENT_NAV: NavItem[] = [
   { to: '/student', label: 'Overview', end: true },
   { to: '/student/profile', label: 'Profile' },
+  { to: '/student/jobs', label: 'Jobs' },
+  { to: '/student/applications', label: 'My applications' },
+  { to: '/student/interviews', label: 'My interviews' },
+  { to: '/student/messages', label: 'Messages' },
   { to: '/student/online-assessment', label: 'Online assessment' },
   { to: '/student/ai-interview', label: 'AI interview' },
   { to: '/student/human-interview', label: 'Human interview', soon: true },
@@ -20,6 +24,8 @@ export const STUDENT_NAV: NavItem[] = [
 export const ADMIN_NAV: NavItem[] = [
   { to: '/admin', label: 'Overview', end: true },
   { to: '/admin/accounts', label: 'Accounts' },
+  { to: '/admin/companies', label: 'Companies' },
+  { to: '/admin/jobs', label: 'Job moderation' },
   { to: '/admin/settings', label: 'Settings' },
   { to: '/admin/question-bank', label: 'Question bank' },
   { to: '/admin/api-keys', label: 'API keys' },

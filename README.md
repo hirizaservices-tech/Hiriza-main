@@ -1,6 +1,14 @@
 # Hiriza Main Platform
 
-HIRIZA is a career preparation and candidate-evaluation platform for students, interviewers, companies, and startups. This repository contains the React + TypeScript single-page application, Supabase SQL migrations, and Supabase Edge Functions.
+HIRIZA is a recruitment marketplace with two halves of one platform: a **Candidate Side** for job seekers (profile, assessments, AI interviews, job search, applications) and a **Company Side** for employers (vacancies, applicant pipeline, candidate discovery, interviews, team management, analytics). Both run on one Supabase project, one authentication system and one database.
+
+This repository contains the React + TypeScript single-page application, Supabase SQL migrations, and Supabase Edge Functions.
+
+**Before changing anything that both sides touch, read [INTEGRATION_CONTRACT.md](INTEGRATION_CONTRACT.md).** It records the shared tables, the shared application-status enum, the organization capability matrix and the consent rules, and it is what keeps the two sides from drifting apart. For the current backend status, verification results and remaining external set-up, see [HIRIZA_BACKEND_ACCEPTANCE_2026-11-30.md](HIRIZA_BACKEND_ACCEPTANCE_2026-11-30.md); earlier reports are in [docs/history](docs/history/README.md). [docs/history/COMPANY_SIDE_DELIVERY.md](docs/history/COMPANY_SIDE_DELIVERY.md) describes how the Company Side was first delivered.
+
+### How an account becomes an employer
+
+Registration distinguishes a **personal** account from a **work** account. A work account signs in and can create an organization and submit business verification, and nothing else: confirming an email address grants no company privilege. An administrator approves the business at `/admin/companies`, and only then can that team publish a vacancy or search candidates. Organization membership, not the role claim, is what authorizes every company-side read and write.
 
 ## Requirements
 
@@ -13,7 +21,12 @@ HIRIZA is a career preparation and candidate-evaluation platform for students, i
 
 1. Copy `.env.example` to `.env.local`.
 2. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to the Supabase project URL and its publishable/anon client key. These are browser-visible values. **Never** put a service-role key, secret key, AI provider key, or database password in a `VITE_` variable.
-3. Install the locked dependencies with `npm install`. This source archive intentionally does not include `node_modules` or a generated lockfile; commit the generated `package-lock.json` after reviewing it so future installs can use `npm ci` reproducibly.
+3. Install dependencies. If the archive you received contains a `node_modules` folder from a different operating system, delete it first, because native bindings are platform specific:
+
+   ```bash
+   rm -rf node_modules
+   npm ci
+   ```
 4. Start the development server with `npm run dev`.
 5. Run checks with `npm run check` (typecheck, Vitest, then production build).
 
@@ -28,36 +41,47 @@ The static output is written to `dist/`. Configure the host to publish `dist` an
 
 ## Supabase database and Edge Functions
 
-The `supabase/` directory is part of the application, not optional sample code. It contains the shared validation/interview modules, three Edge Functions, seven ordered database migrations, and SQL tests. The source modules under `supabase/functions/` are canonical; `supabase/dashboard-deploy/` contains older generated Dashboard-editor bundles retained as a manual fallback.
+The `supabase/` directory is part of the application. It holds 34 ordered migrations, six Edge Functions with their shared modules, and 27 numbered SQL regression suites. **For the step-by-step set-up in plain English, follow [STAGING_SETUP.md](STAGING_SETUP.md).** Every command there is for Windows Command Prompt (CMD); no Docker, local PostgreSQL or `psql` is needed.
 
-1. Install or run the Supabase CLI, then copy `supabase/config.toml.example` to `supabase/config.toml` if the latter does not exist.
-2. Authenticate and link the project:
+Order of work, always staging first and production only after staging passes:
 
-   ```bash
-   npx supabase login
-   npx supabase link --project-ref YOUR_PROJECT_REF
-   ```
+```cmd
+npx supabase login
+npx supabase link --project-ref YOUR_PROJECT_REF
+npx supabase db push
+npx supabase functions deploy admin-create-user
+npx supabase functions deploy company-resume-url
+npx supabase functions deploy interview-turn
+npx supabase functions deploy score-ai-interview
+npx supabase functions deploy send-email
+npx supabase functions deploy send-webhooks
+```
 
-3. Review the migrations, then apply them in their numbered order:
+`db push` applies only migrations the project has not run yet. Migrations already applied are never edited; new changes are new numbered files.
 
-   ```bash
-   npx supabase db push
-   ```
+The `verify_jwt = false` entries in `supabase/config.toml` are intentional: each function checks the caller itself.
 
-4. Deploy the Edge Functions from their source directories:
+| Function | Called by | How it is protected |
+|---|---|---|
+| `admin-create-user` | Admin › Accounts | Signed-in active administrator; HIRIZA site origin only |
+| `company-resume-url` | Company › Applicants | Signed-in team member with resume access (checked by the database); HIRIZA site origin only |
+| `interview-turn`, `score-ai-interview` | Student AI interview | Signed-in student who owns the session; HIRIZA site origin only |
+| `send-email`, `send-webhooks` | Scheduled jobs (every minute) | Worker token kept in Supabase Vault, or the `EMAIL_WORKER_SECRET` / `WORKER_SECRET` secret |
 
-   ```bash
-   npx supabase functions deploy admin-create-user
-   npx supabase functions deploy interview-turn
-   npx supabase functions deploy score-ai-interview
-   ```
+**Turn on background jobs once per project.** Sign in to the deployed site as an administrator, open **Admin › Settings › Background jobs** and press **Turn on background jobs**. This records the site address (so the browser-called functions accept calls from it, and email links point to it), creates the worker token in Vault, and schedules three jobs with pg_cron: send emails, deliver webhooks (each every minute, and only when something is waiting), and close expired job posts (hourly). pg_cron and pg_net must be enabled under Database › Extensions; the card says so if they are not.
 
-   The `verify_jwt = false` entries in `supabase/config.toml` are intentional: each function validates the caller's session and role itself. Do not remove the in-function authentication and authorization checks.
+Optional Function secrets (`npx supabase secrets set NAME=value`):
 
-5. In Supabase project secrets, verify the platform-provided `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` are available to Edge Functions. The service-role key must remain server-side. AI interview calls can run in labelled demo mode without provider credentials; to enable live AI, configure `ANTHROPIC_API_KEY` and/or `GEMINI_API_KEY` as Supabase Function secrets. `AI_MODEL` and `GEMINI_MODEL` are optional model overrides.
-6. Configure the front-end host with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, then rebuild/redeploy the frontend. These values do not replace the server-side Edge Function secrets.
+| Secret | Purpose |
+|---|---|
+| `RESEND_API_KEY`, `EMAIL_FROM` | Required to actually send email. Until both are set, emails stay queued and are dropped after 7 days. |
+| `HIRIZA_APP_URL` | Extra allowed site addresses (comma-separated), for example a preview site. Not needed when the jobs were turned on from the live site. |
+| `APP_BASE_URL` | Overrides the address used in email and webhook links. |
+| `EMAIL_WORKER_SECRET`, `WORKER_SECRET` | Only for calling the workers by hand; the scheduled jobs use the Vault token. |
 
-The three deployed functions are `admin-create-user`, `interview-turn`, and `score-ai-interview`. If a UI action reports that a function is not deployed, deploy that function before retrying. Never paste secret values into source files, ZIP archives, Git, screenshots, or chat.
+`SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are provided to Edge Functions by Supabase. The service-role key must stay server-side. No AI provider is configured: AI interviews run in clearly labelled demo mode, and demo scores never count toward eligibility.
+
+The frontend host (Netlify) needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, and `VITE_ENABLE_PHONE_OTP=true` only when SMS is set up. Company onboarding always confirms the owner's phone by SMS, so a Supabase Auth SMS provider is required before companies can register. Never paste secret values into source files, ZIP archives, Git, screenshots or chat.
 
 ## UI and motion
 
@@ -65,9 +89,10 @@ The landing page uses a signal-inspired dark hero, animated contour field, orbit
 
 ## Tests
 
-- `npm test` runs the frontend and pure-logic Vitest suite.
-- `supabase/tests/run.sh` runs the SQL security/functional suite against a PostgreSQL test database with the Supabase auth/storage/vault stubs. It requires `psql` and a test database; it does not connect to or mutate the production project.
-- Live authentication, storage, Edge Function, AI-provider, and SMS behavior must be tested against a staging Supabase project before production use.
+- `npm test` runs the frontend and pure-logic Vitest suite (including the Edge Function access rules in `src/lib/edgeAccess.test.ts`).
+- `npm run typecheck` and `npm run build` must also pass; `npm run check` runs all three.
+- `supabase/tests/` holds 27 SQL regression suites for the migrations, Row Level Security and server functions. They are a developer tool that needs a throwaway local PostgreSQL 16 (`supabase/tests/run.sh`, or `node supabase/tests/run-db-tests.mjs`, which can also use Docker). **They are not part of setting up or deploying HIRIZA**, never connect to a Supabase project, and are run by the developer before a release.
+- Live login, storage, Edge Functions, email and SMS are verified on the staging Supabase project with the walkthrough in STAGING_SETUP.md before production.
 
 ## Security and product boundaries
 

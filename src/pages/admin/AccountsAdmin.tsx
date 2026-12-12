@@ -36,7 +36,7 @@ export function CreateAccountPanel({ onCreated }: { onCreated: () => void }) {
       let text = 'The account wasn’t created. Try again.';
       if (error instanceof FunctionsHttpError) {
         if (error.context.status === 404) {
-          text = 'The account-creation function isn’t deployed yet. Follow the “Deploy the Edge Function” steps in the README.';
+          text = 'The account-creation service is not deployed. Deploy the admin-create-user Edge Function to this Supabase project, then try again.';
         } else {
           try {
             const j = await error.context.json();

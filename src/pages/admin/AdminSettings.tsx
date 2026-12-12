@@ -3,6 +3,7 @@ import { ChangePasswordPanel } from '../../components/ChangePasswordPanel';
 import { Field, Notice } from '../../components/ui';
 import { supabase } from '../../lib/supabase';
 import { oaPlan, planProblem } from '../../lib/oaPlan';
+import { BackgroundJobsPanel } from './BackgroundJobsPanel';
 
 const SETTINGS = [
   { key: 'oa_duration_minutes', group: 'Online assessment', label: 'Time limit (minutes)', hint: 'Whole minutes, 5 to 120. Enforced by the server.', min: 5, max: 120, whole: true },
@@ -90,6 +91,7 @@ export default function AdminSettings() {
         </form>
         {message && <div className="mt-4"><Notice tone={message.tone}>{message.text}</Notice></div>}
       </section>
+      <BackgroundJobsPanel />
       <div className="mt-8 max-w-xl"><ChangePasswordPanel /></div>
     </div>
   );

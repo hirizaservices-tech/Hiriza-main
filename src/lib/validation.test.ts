@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  fieldErrors, passwordSchema, phoneSchema, projectSchema, signUpSchema,
+  emailSchema, fieldErrors, passwordSchema, phoneSchema, projectSchema, signUpSchema,
   studentProfileSchema, thresholdSchema, validateResumeFile,
 } from './validation';
 
@@ -14,6 +14,8 @@ describe('auth validation', () => {
   it('normalises and validates email', () => {
     const r = signUpSchema.safeParse({ email: '  USER@Example.com ', password: 'goodpass1' });
     expect(r.success && r.data.email).toBe('user@example.com');
+    expect(signUpSchema.safeParse({ email: 'STUDENT@gmail.com', password: 'goodpass1' }).success).toBe(true);
+    expect(emailSchema.safeParse('STUDENT@gmail.com').success).toBe(true);
     expect(signUpSchema.safeParse({ email: 'nope', password: 'goodpass1' }).success).toBe(false);
   });
   it('requires E.164 phone numbers', () => {

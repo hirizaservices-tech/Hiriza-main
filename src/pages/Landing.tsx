@@ -3,10 +3,15 @@ import { SiteHeader } from '../components/SiteHeader';
 import { SiteFooter } from '../components/SiteFooter';
 import { Reveal } from '../components/Reveal';
 import { Hero } from './landing/Hero';
+import { LatestJobs } from './landing/LatestJobs';
 import { HowItWorks } from './landing/HowItWorks';
 import { CareerTracks } from './landing/CareerTracks';
 import { Audiences } from './landing/Audiences';
 
+/**
+ * Public landing page (PDF p.1 / p.7). Sections alternate white and soft #F8F6FE:
+ * hero (lavender) → latest openings → how it works → career tracks → for companies → call to action.
+ */
 export default function Landing() {
   return (
     <>
@@ -14,18 +19,19 @@ export default function Landing() {
       <SiteHeader />
       <main id="main">
         <Hero />
+        <LatestJobs />
         <HowItWorks />
         <CareerTracks />
         <Audiences />
-        <section className="section-wrap !pt-0">
+        <section className="section-wrap">
           <Reveal>
-            <div className="final-cta flex flex-col items-start justify-between gap-8 p-8 sm:p-10 lg:flex-row lg:items-center lg:p-14">
-              <div className="relative z-10 max-w-2xl">
-                <span className="section-kicker !text-[#8ce0d6]">Your next step starts here</span>
-                <h2 className="mt-4 font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">Make your preparation count for something.</h2>
-                <p className="mt-3 max-w-xl text-sm leading-7 text-[#bdd0db]">Create a profile, choose a track, and start building a clearer picture of what you can do.</p>
+            <div className="final-cta flex flex-col items-start justify-between gap-6 p-7 sm:p-10 lg:flex-row lg:items-center">
+              <div className="max-w-2xl">
+                <span className="section-kicker">Your next step starts here</span>
+                <h2 className="mt-4 text-2xl font-bold leading-tight sm:text-3xl">Make your preparation count for something.</h2>
+                <p className="mt-2 max-w-xl text-body">Create a profile, choose a track, and start building a clearer picture of what you can do.</p>
               </div>
-              <Link to="/get-started" className="btn-primary relative z-10 shrink-0 !bg-[#a5eee3] !text-[#092033]">Get started <span aria-hidden="true">↗</span></Link>
+              <Link to="/get-started" className="btn-primary btn-lg shrink-0">Get started</Link>
             </div>
           </Reveal>
         </section>

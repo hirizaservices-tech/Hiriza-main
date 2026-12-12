@@ -10,16 +10,13 @@
 //  6. If no AI key exists, a clearly-labelled simulated report is stored. It never counts toward eligibility.
 //  7. An interview with fewer than MIN_ANSWERS_TO_SCORE answers is not scored: there is too little evidence.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { withBrowserAccess } from '../_shared/browserAccess.ts';
 import { MIN_ANSWERS_TO_SCORE, TOTAL_QUESTIONS, buildDemoReport, buildReportPrompt, countAnswers, parseReport, type InterviewReport, type Turn } from '../_shared/interview.ts';
 import { callLlm, resolveProvider, type LlmConfig } from '../_shared/llm.ts';
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+// CORS headers are added by withBrowserAccess (only the HIRIZA site's origin).
 const json = (status: number, body: Record<string, unknown>) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 const cfg: LlmConfig = {
   anthropicModel: Deno.env.get('AI_MODEL') ?? 'claude-sonnet-5-5',
@@ -27,8 +24,7 @@ const cfg: LlmConfig = {
   timeoutMs: 60_000,
 };
 
-Deno.serve(async (req: Request) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+Deno.serve(withBrowserAccess(async (req: Request) => {
   if (req.method !== 'POST') return json(405, { error: 'Use POST.' });
 
   const url = Deno.env.get('SUPABASE_URL');
@@ -104,4 +100,4 @@ Deno.serve(async (req: Request) => {
     await admin.rpc('mark_scoring_failed', { p_session_id: sessionId });
     return json(502, { error: 'We couldn’t score this interview right now. Your answers are saved. Try again in a few minutes.' });
   }
-});
+}));

@@ -8,20 +8,16 @@
 //  3. Only interviewer / company / startup can be created here. Admins are never created by this function.
 //  4. If assigning the role fails, the new auth user is deleted so no half-made account is left behind.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { withBrowserAccess } from '../_shared/browserAccess.ts';
 import { validateNewAccount } from '../_shared/accountRules.ts';
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+// CORS headers are added by withBrowserAccess (only the HIRIZA site's origin).
 
 function json(status: number, body: Record<string, unknown>) {
-  return new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 }
 
-Deno.serve(async (req: Request) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+Deno.serve(withBrowserAccess(async (req: Request) => {
   if (req.method !== 'POST') return json(405, { error: 'Use POST.' });
 
   const url = Deno.env.get('SUPABASE_URL');
@@ -83,4 +79,4 @@ Deno.serve(async (req: Request) => {
   });
 
   return json(201, { id: newId, email, role, fullName });
-});
+}));

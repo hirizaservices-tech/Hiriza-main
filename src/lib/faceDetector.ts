@@ -2,8 +2,15 @@
 // It needs the model and the WebAssembly files, which are fetched from public hosts when the interview starts.
 // If anything fails (offline, blocked, unsupported device), face checks are simply off and the interview continues.
 
-/** Must match the installed @mediapipe/tasks-vision version (a test checks this). */
-export const MEDIAPIPE_VERSION = '1.1.1';
+/**
+ * Must equal the exact @mediapipe/tasks-vision version installed from package-lock.json.
+ * The JavaScript API comes from the bundled npm package, but the WebAssembly runtime is
+ * fetched from the CDN at this version, and the two must come from the same release.
+ * package.json pins the dependency exactly (no "^") so an install cannot drift away from
+ * this constant; faceDetector.test.ts checks the constant, package.json, the lockfile and
+ * the installed package against each other.
+ */
+export const MEDIAPIPE_VERSION = '1.2.0';
 export const FACE_WASM_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}/wasm`;
 export const FACE_MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
 

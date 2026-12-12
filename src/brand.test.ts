@@ -13,10 +13,13 @@ describe('Hiriza release structure', () => {
   });
   it('keeps the product name and current positioning', () => {
     expect(read('index.html')).toMatch(/<title>Hiriza/);
+    // Trust Violet Pro landing (palette PDF p.1): "Learn. Grow. Get Hired." headline,
+    // the company line kept in the footer, and the sample card still labelled as sample.
     const hero = read('src/pages/landing/Hero.tsx');
-    expect(hero).toContain('Build Careers. Power Ventures.');
-    expect(hero).toContain('Potential is a start.');
+    expect(hero).toContain('Learn. Grow.');
+    expect(hero).toContain('Get Hired.');
     expect(hero).toContain('Sample, not real data');
+    expect(read('src/components/SiteFooter.tsx')).toContain('Build Careers. Power Ventures.');
   });
   it('keeps the five supported career tracks', () => {
     const tracks = read('src/config/tracks.ts');
@@ -26,7 +29,6 @@ describe('Hiriza release structure', () => {
     const css = read('src/index.css');
     expect(css).toContain('prefers-reduced-motion: reduce');
     expect(css).toContain('@keyframes page-arrive');
-    expect(css).toContain('@keyframes contour-flow');
     expect(css).toContain('.reveal[data-visible="true"]');
   });
   it('does not depend on experimental React ViewTransition exports', () => {

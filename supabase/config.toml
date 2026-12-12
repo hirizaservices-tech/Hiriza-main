@@ -7,5 +7,18 @@ verify_jwt = false
 [functions.score-ai-interview]
 verify_jwt = false
 
+# This function validates the caller with Auth getUser itself and enforces the
+# exact HIRIZA origin. The gateway pre-check stays off for asymmetric JWT compatibility.
+[functions.company-resume-url]
+verify_jwt = false
+
 [functions.interview-turn]
+verify_jwt = false
+
+# Called by Supabase Cron with a shared secret (EMAIL_WORKER_SECRET), not a user JWT.
+[functions.send-email]
+verify_jwt = false
+
+# Called by Supabase Cron with a shared secret (WORKER_SECRET or EMAIL_WORKER_SECRET), not a user JWT.
+[functions.send-webhooks]
 verify_jwt = false

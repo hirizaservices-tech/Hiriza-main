@@ -3,12 +3,14 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { Field, Notice } from '../../components/ui';
 import { useAuth } from '../../auth/AuthProvider';
 import { supabase } from '../../lib/supabase';
+import { getActiveCareerTracks } from '../../lib/referenceData';
 import {
   experienceSchema, fieldErrors, projectSchema, skillSchema, studentProfileSchema, validateResumeFile,
 } from '../../lib/validation';
 import { completionPercent, profileChecklist } from '../../lib/profileCompletion';
 import { AVATAR_TYPES, validateAvatarFile } from '../../lib/avatar';
 import { Avatar, useStudentShell } from './StudentShell';
+import type { MyDiscoveryStatus } from '../../types/domain';
 
 interface Track { id: string; name: string }
 interface Skill { id: string; skill: string }
@@ -51,43 +53,50 @@ export default function StudentProfile() {
   const load = useCallback(async () => {
     if (!supabase) return;
     setLoadError(false);
+    setLoading(true);
 
-    // Make sure the student's profile row exists so related records can reference it.
-    const existing = await supabase.from('student_profiles').select('user_id').eq('user_id', uid).maybeSingle();
-    if (existing.error) { setLoadError(true); setLoading(false); return; }
-    if (!existing.data) {
-      const created = await supabase.from('student_profiles').insert({ user_id: uid });
-      if (created.error) { setLoadError(true); setLoading(false); return; }
+    try {
+      // Make sure the student's profile row exists so related records can reference it.
+      const existing = await supabase.from('student_profiles').select('user_id').eq('user_id', uid).maybeSingle();
+      if (existing.error) throw existing.error;
+      if (!existing.data) {
+        const created = await supabase.from('student_profiles').insert({ user_id: uid });
+        if (created.error) throw created.error;
+      }
+
+      const [prof, sp, sk, pr, ex, co, trackRows] = await Promise.all([
+        supabase.from('profiles').select('full_name').eq('id', uid).maybeSingle(),
+        supabase.from('student_profiles').select('*').eq('user_id', uid).maybeSingle(),
+        supabase.from('student_skills').select('id, skill').eq('student_id', uid).order('created_at'),
+        supabase.from('student_projects').select('id, title, description, url').eq('student_id', uid).order('created_at'),
+        supabase.from('student_experiences').select('id, organization, role_title, description').eq('student_id', uid).order('created_at'),
+        supabase.from('employer_visibility_consents').select('granted').eq('student_id', uid).order('created_at', { ascending: false }).limit(1),
+        getActiveCareerTracks(),
+      ]);
+      if ([prof, sp, sk, pr, ex, co].some((result) => result.error)) {
+        throw new Error('One or more profile records could not be loaded.');
+      }
+
+      const p = sp.data;
+      setForm({
+        fullName: prof.data?.full_name ?? '',
+        college: p?.college ?? '', degree: p?.degree ?? '', branch: p?.branch ?? '',
+        graduationYear: p?.graduation_year ? String(p.graduation_year) : '',
+        careerTrackId: p?.career_track_id ?? '', location: p?.location ?? '', bio: p?.bio ?? '',
+        githubUrl: p?.github_url ?? '', linkedinUrl: p?.linkedin_url ?? '', portfolioUrl: p?.portfolio_url ?? '',
+      });
+      setResumePath(p?.resume_path ?? null);
+      setTracks(trackRows);
+      setSkills((sk.data ?? []) as Skill[]);
+      setProjects((pr.data ?? []) as Project[]);
+      setExperiences((ex.data ?? []) as Experience[]);
+      setConsent(Boolean(co.data?.[0]?.granted));
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
     }
-
-    const [prof, sp, tr, sk, pr, ex, co] = await Promise.all([
-      supabase.from('profiles').select('full_name').eq('id', uid).maybeSingle(),
-      supabase.from('student_profiles').select('*').eq('user_id', uid).maybeSingle(),
-      supabase.from('career_tracks').select('id, name').eq('is_active', true).order('sort_order'),
-      supabase.from('student_skills').select('id, skill').eq('student_id', uid).order('created_at'),
-      supabase.from('student_projects').select('id, title, description, url').eq('student_id', uid).order('created_at'),
-      supabase.from('student_experiences').select('id, organization, role_title, description').eq('student_id', uid).order('created_at'),
-      supabase.from('employer_visibility_consents').select('granted').eq('student_id', uid).order('created_at', { ascending: false }).limit(1),
-    ]);
-    if ([prof, sp, tr, sk, pr, ex, co].some((r) => r.error)) { setLoadError(true); setLoading(false); return; }
-
-    const p = sp.data;
-    setForm({
-      fullName: prof.data?.full_name ?? '',
-      college: p?.college ?? '', degree: p?.degree ?? '', branch: p?.branch ?? '',
-      graduationYear: p?.graduation_year ? String(p.graduation_year) : '',
-      careerTrackId: p?.career_track_id ?? '', location: p?.location ?? '', bio: p?.bio ?? '',
-      githubUrl: p?.github_url ?? '', linkedinUrl: p?.linkedin_url ?? '', portfolioUrl: p?.portfolio_url ?? '',
-    });
-    setResumePath(p?.resume_path ?? null);
-    setTracks((tr.data ?? []) as Track[]);
-    setSkills((sk.data ?? []) as Skill[]);
-    setProjects((pr.data ?? []) as Project[]);
-    setExperiences((ex.data ?? []) as Experience[]);
-    setConsent(Boolean(co.data?.[0]?.granted));
-    setLoading(false);
   }, [uid]);
-
   useEffect(() => { void load(); }, [load]);
 
   const checklist = useMemo(() => profileChecklist({
@@ -275,7 +284,7 @@ function SkillsSection({ uid, skills, onChange }: { uid: string; skills: Skill[]
         <input id="new-skill" className="input" placeholder="Add a skill" value={value} onChange={(e) => setValue(e.target.value)} />
         <button className="btn-secondary">Add</button>
       </form>
-      {error && <p className="mt-2 text-xs font-medium text-red-700" role="alert">{error}</p>}
+      {error && <p className="mt-2 text-xs font-medium text-danger" role="alert">{error}</p>}
     </Panel>
   );
 }
@@ -331,7 +340,7 @@ function ProjectsSection({ uid, projects, onChange }: { uid: string; projects: P
           <textarea id="p-desc" rows={2} className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
         </Field>
         <div><button className="btn-secondary">Add project</button></div>
-        {errors.form && <p className="text-xs font-medium text-red-700" role="alert">{errors.form}</p>}
+        {errors.form && <p className="text-xs font-medium text-danger" role="alert">{errors.form}</p>}
       </form>
     </Panel>
   );
@@ -387,7 +396,7 @@ function ExperienceSection({ uid, items, onChange }: { uid: string; items: Exper
           <textarea id="x-desc" rows={2} className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
         </Field>
         <div><button className="btn-secondary">Add experience</button></div>
-        {errors.form && <p className="text-xs font-medium text-red-700" role="alert">{errors.form}</p>}
+        {errors.form && <p className="text-xs font-medium text-danger" role="alert">{errors.form}</p>}
       </form>
     </Panel>
   );
@@ -465,23 +474,160 @@ function ConsentSection({ uid, granted, onChange }: { uid: string; granted: bool
   }
 
   return (
-    <Panel id="consent" title="Employer visibility" intro="You decide whether companies and startups can find you.">
-      <ul className="space-y-2 text-sm text-ink">
-        <li>Consent alone doesn’t make you visible. You also need a completed human expert interview and a submitted evaluation.</li>
-        <li>Companies never see your resume, email, or phone number by default.</li>
-        <li>You can withdraw consent at any time. Each change is recorded.</li>
+    <Panel
+      id="consent"
+      title="Employer visibility"
+      intro="You decide whether verified employers can find you in candidate search."
+    >
+      <DiscoveryStatus granted={granted} />
+
+      <ul className="mt-5 space-y-2 text-sm text-ink">
+        <li>
+          <strong className="font-semibold">Consent alone is not enough.</strong> You also need a
+          career track chosen and at least one real, scored assessment result. Simulated results
+          never count.
+        </li>
+        <li>
+          <strong className="font-semibold">Only verified employers can search.</strong> A company
+          has to be approved by Hiriza before it can see candidate search at all.
+        </li>
+        <li>
+          <strong className="font-semibold">Your contact details stay private.</strong> Employers who
+          find you in search see your profile, skills and scores, not your email or phone number.
+          Those are shared when you apply to them.
+        </li>
+        <li>
+          <strong className="font-semibold">Resume access is recorded.</strong> Every time an
+          employer opens your resume it is logged, and you can see it below.
+        </li>
+        <li>
+          <strong className="font-semibold">You can withdraw at any time,</strong> and you disappear
+          from search immediately. Each change is kept as a record.
+        </li>
       </ul>
+
       <p className="mt-4 text-sm">
-        Your current choice: <strong className="font-semibold">{granted ? 'You consent to eligible visibility' : 'You haven’t consented'}</strong>.
-        You’re not visible to anyone today, because human interviews aren’t open yet.
+        Your current choice:{' '}
+        <strong className="font-semibold">
+          {granted ? 'Verified employers may find you' : 'You have not opted in'}
+        </strong>
+        .
       </p>
+
       <div className="mt-4">
-        {granted
-          ? <button className="btn-secondary" disabled={busy} onClick={() => void update(false)}>Withdraw consent</button>
-          : <button className="btn-primary" disabled={busy} onClick={() => void update(true)}>Give consent</button>}
+        {granted ? (
+          <button className="btn-secondary" disabled={busy} onClick={() => void update(false)}>
+            Turn off employer visibility
+          </button>
+        ) : (
+          <button className="btn-primary" disabled={busy} onClick={() => void update(true)}>
+            Let verified employers find me
+          </button>
+        )}
       </div>
-      {msg && <div className="mt-3"><Notice tone={msg.tone}>{msg.text}</Notice></div>}
+      {msg && (
+        <div className="mt-3">
+          <Notice tone={msg.tone}>{msg.text}</Notice>
+        </div>
+      )}
     </Panel>
+  );
+}
+
+/**
+ * The live state of this candidate's discoverability, read from
+ * my_discovery_status(). It reports the same conditions the database uses in
+ * candidate_is_discoverable(), so what this says and what employers can actually
+ * see cannot disagree.
+ */
+function DiscoveryStatus({ granted }: { granted: boolean }) {
+  const [status, setStatus] = useState<MyDiscoveryStatus | null>(null);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let cancelled = false;
+    void supabase.rpc('my_discovery_status').then(({ data }) => {
+      if (!cancelled && data) setStatus(data as MyDiscoveryStatus);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // Re-read after the consent choice changes.
+  }, [granted]);
+
+  if (!status) return null;
+
+  const conditions: [string, boolean][] = [
+    ['You have opted in', status.consent_granted],
+    ['You have chosen a career track', status.has_track],
+    ['You have a real assessment result', status.has_real_result],
+  ];
+
+  return (
+    <div className="rounded-xl border border-line p-4">
+      <p className="row text-sm font-semibold">
+        {status.discoverable ? (
+          <span className="rounded-full bg-success-100 px-2.5 py-0.5 text-xs font-semibold text-success">
+            Visible to verified employers
+          </span>
+        ) : (
+          <span className="rounded-full bg-mist px-2.5 py-0.5 text-xs font-semibold text-muted">
+            Not visible in candidate search
+          </span>
+        )}
+      </p>
+
+      <ul className="mt-3 space-y-1.5 text-sm">
+        {conditions.map(([label, done]) => (
+          <li key={label} className="flex items-start gap-2">
+            <span aria-hidden="true" className={done ? 'text-success' : 'text-muted'}>
+              {done ? '\u2713' : '\u25cb'}
+            </span>
+            <span className={done ? '' : 'text-muted'}>
+              {label}
+              {!done && <span className="sr-only"> (not done yet)</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      {!status.has_resume && (
+        <p className="mt-3 text-sm text-muted">
+          You have not uploaded a resume. You can still be discovered, but you cannot apply for jobs
+          without one.
+        </p>
+      )}
+
+      {status.minimum_score > 0 && (
+        <p className="mt-3 text-sm text-muted">
+          Employers can currently only discover candidates scoring {status.minimum_score} or above.
+        </p>
+      )}
+
+      <div className="mt-4 border-t border-line pt-3">
+        <p className="text-sm font-semibold">Who has opened your resume</p>
+        {status.resume_opened_count === 0 ? (
+          <p className="mt-1 text-sm text-muted">Nobody has opened your resume yet.</p>
+        ) : (
+          <>
+            <p className="mt-1 text-sm text-muted">
+              Opened {status.resume_opened_count} time{status.resume_opened_count === 1 ? '' : 's'}.
+            </p>
+            <ul className="mt-2 space-y-1.5 text-sm">
+              {status.recent_resume_views.map((v, i) => (
+                <li key={i} className="flex flex-wrap justify-between gap-2">
+                  <span>{v.org_name ?? 'An employer'}</span>
+                  <span className="text-xs text-muted">
+                    {v.reason === 'application' ? 'because you applied' : 'from their shortlist'} ·{' '}
+                    {new Date(v.created_at).toLocaleDateString()}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 

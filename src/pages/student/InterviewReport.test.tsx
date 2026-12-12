@@ -93,3 +93,43 @@ describe('InterviewReportView integrity notes', () => {
     expect(render(result)).not.toContain('Interview notes');
   });
 });
+
+describe('InterviewReportView result states (Trust Violet Pro, palette PDF p.6)', () => {
+  it('shows the passed state only when the database says eligible: teal Passed chip, filled teal action, apricot outline', () => {
+    const html = render(result, elig);
+    expect(html).toContain('data-result="pass"');
+    expect(html).toContain('chip chip-pass');
+    expect(html).toMatch(/class="btn-pass"[^>]*>Browse jobs/);
+    expect(html).toMatch(/class="btn-outline-gap"[^>]*>Practise again/);
+    expect(html).not.toContain('btn-gap"');
+  });
+  it('shows the needs-growth state when the database says not yet: apricot chip, Skill gaps found, filled apricot action', () => {
+    const html = render(result, { ...elig, state: 'not_yet', best_ai_score: 52 });
+    expect(html).toContain('data-result="gap"');
+    expect(html).toContain('Needs growth');
+    expect(html).toContain('Skill gaps found');
+    expect(html).toContain('Add concrete examples.');
+    expect(html).toMatch(/class="btn-gap"[^>]*>Practise again/);
+    expect(html).not.toContain('btn-pass"');
+    // Never red for a skill gap.
+    expect(html).not.toMatch(/alert-error|chip-bad|btn-danger/);
+  });
+  it('never shows pass or gap for a simulated report, whatever the score', () => {
+    const html = render({ ...result, is_demo: true, provider: 'demo', score: 95 }, elig);
+    expect(html).toContain('data-result="neutral"');
+    // The result card itself (the separate eligibility panel still reports the database's track decision).
+    const card = html.slice(html.indexOf('data-result='), html.indexOf('id="dims"'));
+    expect(card).not.toContain('chip chip-pass');
+    expect(card).toContain('Simulated');
+    expect(html).not.toContain('btn-pass');
+  });
+  it('stays neutral while eligibility is pending or unknown, and does not derive it from the score', () => {
+    expect(render({ ...result, score: 99 }, { ...elig, state: 'pending' })).toContain('data-result="neutral"');
+    expect(render({ ...result, score: 10 }, null)).toContain('data-result="neutral"');
+  });
+  it('colours skill bars by the palette rule: under 70 apricot, 70 and above teal', () => {
+    const html = render(result);
+    expect(html).toContain('data-tone="gap"'); // Debugging 55
+    expect(html).toContain('data-tone="pass"'); // APIs 82
+  });
+});

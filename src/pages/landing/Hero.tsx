@@ -1,93 +1,82 @@
-import { Link } from 'react-router-dom';
-import { SharedTransition } from '../../components/transitions';
+import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../auth/AuthProvider';
+import { LogoMark } from '../../components/Logo';
 
-const RUBRIC = [
-  { label: 'Technical depth', value: 86 },
-  { label: 'Problem solving', value: 74 },
-  { label: 'Communication', value: 91 },
-  { label: 'Reasoning', value: 79 },
-];
-
-function CheckIcon() {
-  return <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m4 10.2 3.7 3.7L16.4 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+/** Where a search from the landing page should go, given who is signed in. */
+export function jobSearchTarget(query: string, role: string | null, signedIn: boolean): string {
+  const q = query.trim().slice(0, 120);
+  const jobs = q ? `/student/jobs?q=${encodeURIComponent(q)}` : '/student/jobs';
+  if (signedIn && role === 'student') return jobs;
+  // Job search lives in the candidate workspace; log in first and come straight back.
+  return `/login?next=${encodeURIComponent(jobs)}`;
 }
 
+/**
+ * Landing hero (PDF p.1, p.7): lavender background, ink headline with one violet
+ * accent phrase, gradient search button, and a clearly labelled sample score card.
+ */
 export function Hero() {
+  const navigate = useNavigate();
+  const { session, role } = useAuth();
+  const [query, setQuery] = useState('');
+
+  function onSearch(e: FormEvent) {
+    e.preventDefault();
+    navigate(jobSearchTarget(query, role, Boolean(session)));
+  }
+
   return (
-    <section className="hero-shell" aria-labelledby="hero-title">
-      <svg className="hero-contours" viewBox="0 0 1000 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <path d="M-80 460C90 330 180 330 300 420s220 140 350 28 190-160 430-64" />
-        <path d="M-80 488C90 358 180 358 300 448s220 140 350 28 190-160 430-64" />
-        <path d="M-80 516C90 386 180 386 300 476s220 140 350 28 190-160 430-64" />
-        <path d="M-80 544C90 414 180 414 300 504s220 140 350 28 190-160 430-64" />
-        <path d="M-80 572C90 442 180 442 300 532s220 140 350 28 190-160 430-64" />
-        <path d="M-80 600C90 470 180 470 300 560s220 140 350 28 190-160 430-64" />
-        <path d="M-40 120C120 60 270 80 360 170s205 115 320 30 205-80 390-10" />
-        <path d="M-40 150C120 90 270 110 360 200s205 115 320 30 205-80 390-10" />
-        <path d="M-40 180C120 120 270 140 360 230s205 115 320 30 205-80 390-10" />
-        <path d="M-40 210C120 150 270 170 360 260s205 115 320 30 205-80 390-10" />
-        <path d="M-40 240C120 180 270 200 360 290s205 115 320 30 205-80 390-10" />
-      </svg>
+    <section className="hero" aria-labelledby="hero-title">
       <div className="hero-inner">
-        <div className="hero-copy">
-          <div className="hero-eyebrow"><span className="hero-eyebrow-dot" /> Build Careers. Power Ventures.</div>
+        <div>
+          <span className="hero-eyebrow">AI mock interviews + jobs</span>
           <h1 id="hero-title" className="hero-title">
-            Potential is a start.<br />
-            <span className="hero-title-accent">Proof moves you forward.</span>
+            Learn. Grow.<br />
+            <span className="hero-title-accent">Get Hired.</span>
           </h1>
           <p className="hero-lede">
-            Hiriza turns preparation into visible progress. Practise with structured assessments, sharpen your interview skills, and build a profile grounded in evidence—not guesswork.
+            Take an AI mock interview in your career track, see where you are strong and where to grow, and apply to openings from verified employers.
           </p>
-          <div className="hero-actions">
-            <SharedTransition name="primary-cta">
-              <Link to="/get-started" className="btn-primary">
-                Create your profile
-                <svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              </Link>
-            </SharedTransition>
-            <a href="#how-it-works" className="btn-secondary">Explore the journey <span aria-hidden="true">↘</span></a>
-          </div>
-          <p className="hero-footnote">Hiriza does not guarantee placement. Assessments help you prepare and show what you can do; they do not promise a job.</p>
-          <div className="hero-proof" aria-label="Platform principles">
-            <span><CheckIcon /> Structured evaluation</span>
-            <span><CheckIcon /> Human-led decisions</span>
-            <span><CheckIcon /> Consent-first visibility</span>
-          </div>
+          <form className="hero-search" role="search" onSubmit={onSearch}>
+            <label htmlFor="hero-q" className="sr-only">Search jobs by role, skill or city</label>
+            <input
+              id="hero-q"
+              type="search"
+              placeholder="Job role, skill or city…"
+              value={query}
+              maxLength={120}
+              onChange={(e) => setQuery(e.target.value)}
+              autoComplete="off"
+            />
+            <button type="submit" className="btn-primary">Search jobs</button>
+          </form>
+          <p className="hero-note">Hiriza does not guarantee placement. Assessments help you prepare and show what you can do; they do not promise a job.</p>
         </div>
 
-        <div className="hero-art" aria-label="Illustrative candidate readiness dashboard">
-          <div className="hero-orbit" aria-hidden="true"><span className="hero-orbit-node" /></div>
-          <span className="hero-spark hero-spark-one" aria-hidden="true" />
-          <span className="hero-spark hero-spark-two" aria-hidden="true" />
-          <div className="hero-float-tag hero-float-left"><CheckIcon /> Expert-reviewed journey</div>
-          <div className="hero-float-tag hero-float-right">
-            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 14.5 7.2 10l3 2.8L17 5.5M12.5 5.5H17v4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            Progress you can explain
-          </div>
-          <div className="hero-board">
-            <div className="hero-board-top"><span>Hiriza / Candidate signal</span><span className="hero-board-chip">Sample, not real data</span></div>
-            <div className="hero-profile">
-              <div className="hero-avatar">AR</div>
-              <div><p className="hero-profile-name">Alex Rivera</p><p className="hero-profile-sub">Software engineering track · Candidate preview</p></div>
+        <div aria-label="Illustration of a mock interview result">
+          <div className="score-card">
+            <span className="score-card-badge" aria-hidden="true"><LogoMark size={56} /></span>
+            <span className="sample-tag">Sample, not real data</span>
+            <p className="mt-3 text-xs font-semibold text-muted">Mock interview score</p>
+            <p className="mt-2 text-5xl font-extrabold tracking-tight text-ink">82%</p>
+            <span className="progress mt-4" data-tone="pass" aria-hidden="true"><span style={{ width: '82%' }} /></span>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <span className="chip chip-pass">Passed</span>
+              <span className="chip chip-gap">2 skill gaps found</span>
             </div>
-            <div className="hero-score-panel">
-              <div>
-                <p className="hero-label">Readiness snapshot</p>
-                <p className="hero-score">82<small> / 100</small></p>
-                <p className="hero-score-note">↗ Progress across practice areas</p>
-              </div>
-              <div className="hero-ring" aria-label="Illustrative readiness score 82 out of 100"><div className="hero-ring-inner">82<small>signal</small></div></div>
-            </div>
-            <div className="hero-skill-list">
-              {RUBRIC.map((item) => (
-                <div className="hero-skill-row" key={item.label}>
-                  <span>{item.label}</span>
-                  <span className="hero-skill-track"><span className="hero-skill-fill" style={{ width: `${item.value}%` }} /></span>
-                  <strong>{item.value}</strong>
-                </div>
+            <ul className="mt-5 space-y-3 text-xs" aria-label="Sample skill breakdown">
+              {[
+                { label: 'Communication', value: 90 },
+                { label: 'Problem-solving', value: 78 },
+                { label: 'Technical depth', value: 52 },
+              ].map((s) => (
+                <li key={s.label}>
+                  <div className="flex justify-between"><span className="text-body">{s.label}</span><strong className="text-ink">{s.value}%</strong></div>
+                  <span className="progress mt-1.5" data-tone={s.value >= 70 ? 'pass' : 'gap'} aria-hidden="true"><span style={{ width: `${s.value}%` }} /></span>
+                </li>
               ))}
-            </div>
-            <div className="hero-board-foot"><span><strong>Next milestone</strong> · Human expert review</span><span aria-hidden="true">↗</span></div>
+            </ul>
           </div>
         </div>
       </div>

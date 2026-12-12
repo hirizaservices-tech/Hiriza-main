@@ -1,9 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import type { AccountKind, AccountStatus, AppRole } from '../types/domain';
 
-export type AppRole = 'student' | 'interviewer' | 'company' | 'startup' | 'admin';
-export type AccountStatus = 'active' | 'pending' | 'suspended' | 'deactivated';
+export type { AppRole, AccountStatus, AccountKind };
 
 interface AuthState {
   loading: boolean;
@@ -11,6 +11,14 @@ interface AuthState {
   /** Loaded from the trusted user_roles table, never from client-supplied data. */
   role: AppRole | null;
   status: AccountStatus | null;
+  /**
+   * Whether this account registered as a personal or a work account. Recorded at
+   * signup for reporting and for routing after login. It grants nothing: a work
+   * account's privileges come from verified organization membership.
+   */
+  accountKind: AccountKind | null;
+  fullName: string | null;
+  email: string | null;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
 }
@@ -30,19 +38,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
   const [status, setStatus] = useState<AccountStatus | null>(null);
+  const [accountKind, setAccountKind] = useState<AccountKind | null>(null);
+  const [fullName, setFullName] = useState<string | null>(null);
+  // Whose role/status the state above currently describes. Until it matches the
+  // signed-in user, the identity is still loading (see `loading` below).
+  const [identityFor, setIdentityFor] = useState<string | null>(null);
+  // Every loadIdentity call gets a number; only the newest one may write state, so a
+  // slow response for a previous session can never overwrite the current user's role.
+  const identityRequest = useRef(0);
 
   const loadIdentity = useCallback(async (s: Session | null) => {
+    const request = ++identityRequest.current;
     if (!supabase || !s) {
       setRole(null);
       setStatus(null);
+      setAccountKind(null);
+      setFullName(null);
+      setIdentityFor(null);
       return;
     }
     const [roleRes, profileRes] = await Promise.all([
       supabase.from('user_roles').select('role').eq('user_id', s.user.id).maybeSingle(),
-      supabase.from('profiles').select('account_status').eq('id', s.user.id).maybeSingle(),
+      supabase
+        .from('profiles')
+        .select('account_status, account_kind, full_name')
+        .eq('id', s.user.id)
+        .maybeSingle(),
     ]);
+    if (request !== identityRequest.current) return; // superseded by a newer sign-in/out
     setRole((roleRes.data?.role as AppRole | undefined) ?? null);
     setStatus((profileRes.data?.account_status as AccountStatus | undefined) ?? null);
+    setAccountKind((profileRes.data?.account_kind as AccountKind | undefined) ?? null);
+    setFullName((profileRes.data?.full_name as string | null | undefined) ?? null);
+    setIdentityFor(s.user.id);
   }, []);
 
   useEffect(() => {
@@ -67,18 +95,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [loadIdentity]);
 
+  // A new sign-in sets the session before its role has been read. Report that as
+  // loading, rather than as "signed in with no role", so guards do not briefly show the
+  // "account isn't active" screen or route on a missing role. A token refresh for the
+  // same user keeps the identity it already has and does not flash a loading state.
+  const identityPending = Boolean(session) && identityFor !== session?.user.id;
+
   const value = useMemo<AuthState>(
     () => ({
-      loading,
+      loading: loading || identityPending,
       session,
       role,
       status,
+      accountKind,
+      fullName,
+      email: session?.user.email ?? null,
       signOut: async () => {
         await supabase?.auth.signOut();
       },
       refresh: () => loadIdentity(session),
     }),
-    [loading, session, role, status, loadIdentity],
+    [loading, identityPending, session, role, status, accountKind, fullName, loadIdentity],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

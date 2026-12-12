@@ -6,18 +6,21 @@ coverage/
 .env.*
 !.env.example
 *.log
+*.tsbuildinfo
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
-# Local Supabase CLI state and local secrets
+playwright-report/
+test-results/
 supabase/.temp/
 supabase/.branches/
 supabase/.env
 supabase/.env.*
 !supabase/.env.example
 
-# Test and browser artifacts
-playwright-report/
-test-results/
-*.tsbuildinfo
+# Local secret scratch files: never commit (worker tokens, copied keys).
+.worker-secrets*
+*.secret
+*.secrets
+*.tmp

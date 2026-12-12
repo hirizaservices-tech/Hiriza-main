@@ -48,7 +48,7 @@ export function AttemptsTable({ kind, emptyText }: { kind: 'oa' | 'ai_interview'
               <td className="px-4 py-3">{STATUS[a.status] ?? a.status}</td>
               <td className="px-4 py-3 font-semibold">{a.score ?? '—'}</td>
               <td className="px-4 py-3">{resultType(a)}</td>
-              {kind === 'ai_interview' && <td className="px-4 py-3">{a.integrity_flags > 0 ? <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-ink">{a.integrity_flags}</span> : '0'}</td>}
+              {kind === 'ai_interview' && <td className="px-4 py-3">{a.integrity_flags > 0 ? <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-gap-800">{a.integrity_flags}</span> : '0'}</td>}
               <td className="px-4 py-3 text-muted">{new Date(a.started_at).toLocaleString()}</td>
             </tr>
           ))}

@@ -43,6 +43,7 @@ export default function AuthPage({ mode, fixedRole }: Props) {
   const [method, setMethod] = useState<Method>('email');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState('');
   const [organizationName, setOrganizationName] = useState('');
   const [designation, setDesignation] = useState('');
@@ -245,7 +246,7 @@ export default function AuthPage({ mode, fixedRole }: Props) {
       <SiteHeader minimal />
       <main className="mx-auto grid w-full max-w-5xl gap-8 px-5 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:py-14">
         {/* Form */}
-        <div className="order-2 lg:order-1">
+        <div className="order-1">
           <div className="mx-auto max-w-md lg:mx-0">
             <h1 className="text-3xl font-bold">{heading}</h1>
             <p className="mt-2 text-muted">{lede}</p>
@@ -319,7 +320,7 @@ export default function AuthPage({ mode, fixedRole }: Props) {
         </div>
 
         {/* Reassurance panel */}
-        <aside className="order-1 lg:order-2">
+        <aside className="order-2">
           <div className="card card-pad">
             <div className="row">
               <LogoMark size={30} />
@@ -342,11 +343,11 @@ export default function AuthPage({ mode, fixedRole }: Props) {
                     ['Know where you stand', 'Follow every application through to the decision.'],
                   ]
               ).map(([title, text]) => (
-                <li key={title} className="row items-start gap-2">
-                  <span className="text-success" aria-hidden="true">
+                <li key={title} className="flex items-start gap-2.5">
+                  <span className="mt-0.5 shrink-0 text-success" aria-hidden="true">
                     <IconCheck />
                   </span>
-                  <span>
+                  <span className="min-w-0 flex-1">
                     <strong>{title}.</strong> <span className="text-muted">{text}</span>
                   </span>
                 </li>
@@ -505,14 +506,26 @@ export default function AuthPage({ mode, fixedRole }: Props) {
             error={errors.password}
             hint={isSignup ? 'At least 8 characters, with a letter and a number.' : undefined}
           >
-            <input
-              id="password"
-              type="password"
-              autoComplete={isSignup ? 'new-password' : 'current-password'}
-              className="input"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <div className="relative">
+              <input
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete={isSignup ? 'new-password' : 'current-password'}
+                className="input pr-16"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn-quiet btn-sm absolute right-1.5 top-1/2 -translate-y-1/2"
+                style={{ minHeight: '1.85rem', padding: '0.25rem 0.6rem' }}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((v) => !v)}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
           </Field>
           {!isSignup && (
             <p className="-mt-2 text-right text-sm">

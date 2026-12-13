@@ -319,8 +319,11 @@
 /* ===========================================================================
    App-wide: route transitions and reveal animations
    =========================================================================== */
-.page-transition { min-height: 100vh; animation: page-arrive .32s var(--ease-out) both; }
-.shared-transition { display: inline-block; }
+.page-transition { min-height: 100vh; animation: page-arrive .28s var(--ease-out) both; }
+.outlet-transition { animation: page-arrive .22s var(--ease-out) both; }
+.mobile-drawer { transform-origin: top; animation: mobile-nav-in .2s var(--ease-out) both; }
+.popover-in { transform-origin: top right; animation: mobile-nav-in .16s var(--ease-out) both; }
+.shared-transition { display: block; width: 100%; }
 .suspense-reveal { animation: reveal-arrive .3s var(--ease-out) both; }
 .reveal { opacity: 1; transform: none; }
 .motion-ready .reveal[data-visible="false"] { opacity: 0; transform: translateY(14px); }
@@ -349,7 +352,7 @@
   .feature-card:hover, .track-card:hover, .audience-card:hover, .job-card:hover { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .page-transition, .suspense-reveal, .reveal, #mobile-nav { animation: none !important; transition: none !important; }
+  .page-transition, .outlet-transition, .mobile-drawer, .popover-in, .suspense-reveal, .reveal, #mobile-nav { animation: none !important; transition: none !important; }
   .motion-ready .reveal[data-visible="false"] { opacity: 1; transform: none; }
 }
 /* ===========================================================================
@@ -427,12 +430,8 @@
 }
 .tile:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--violet) 45%, var(--border-soft)); box-shadow: var(--shadow-card); }
 .tile-label { color: var(--text-muted); font-size: .7rem; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; }
-.tile-value { margin-top: .4rem; color: var(--text-strong); font: 750 clamp(1.5rem, 3vw, 1.9rem)/1 var(--font-display); letter-spacing: -.02em; }
-.tile-note { margin-top: .4rem; color: var(--text-muted); font-size: .76rem; }
-.tile-accent { position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--violet); }
-.tile-accent-violet { background: var(--color-violet); }
-.tile-accent-amber { background: #F2A65A; }
-.tile-accent-success { background: #4FB5A5; }
+.tile-value { margin-top: .45rem; color: var(--text-strong); font: 750 clamp(1.5rem, 3vw, 1.9rem)/1 var(--font-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.tile-note { margin-top: .45rem; color: var(--text-muted); font-size: .76rem; line-height: 1.45; }
 
 /* --- Status chips ------------------------------------------------------- */
 .chip {
@@ -608,4 +607,12 @@
 .truncate-1 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
 .truncate-2 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+}
+
+@media print {
+  .wsidebar, .back-to-top, [data-preview-banner], #company-drawer { display: none !important; }
+  .workspace { background: #fff !important; }
+  .workspace-grid { display: block !important; }
+  .workspace-main { padding: 0 !important; }
+  .card, .tile { box-shadow: none !important; break-inside: avoid; }
 }

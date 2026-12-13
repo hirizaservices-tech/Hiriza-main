@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useCompany } from '../CompanyProvider';
-import { signedUrl, useRpcAction, useRpcQuery } from '../useRpc';
+import { signedUrl, usePreviewRpc, useRpcAction, useRpcQuery } from '../useRpc';
 import { supabase } from '../../lib/supabase';
 import { getCachedValue, invalidateCachedValue } from '../../lib/cache';
 import {
@@ -73,6 +73,7 @@ function profileFormFromOrganization(o: Organization) {
  */
 export default function CompanyProfile() {
   const { org, can, refresh } = useCompany();
+  const preview = usePreviewRpc();
   const { run, busy } = useRpcAction();
   const [tab, setTab] = useState<Tab>('profile');
   const [flash, setFlash] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
@@ -108,6 +109,13 @@ export default function CompanyProfile() {
   // Read through company_get_profile(): since 0022 the table API exposes only the
   // public columns of an organization, even to its own members.
   useEffect(() => {
+    if (preview && org) {
+      const o = preview.query('company_get_profile', { p_org: org.org_id }) as Organization | null;
+      setRow(o);
+      if (o) setForm(profileFormFromOrganization(o));
+      setLoading(false);
+      return;
+    }
     if (!supabase || !org) return;
     let cancelled = false;
     setLoading(true);
@@ -123,7 +131,7 @@ export default function CompanyProfile() {
     return () => {
       cancelled = true;
     };
-  }, [org]);
+  }, [org, preview, preview?.revision]);
 
   useEffect(() => {
     let cancelled = false;
@@ -144,7 +152,10 @@ export default function CompanyProfile() {
   }
 
   async function reloadProfile() {
-    if (supabase && org) {
+    if (preview && org) {
+      const data = preview.query('company_get_profile', { p_org: org.org_id }) as Organization | null;
+      if (data) setRow(data);
+    } else if (supabase && org) {
       const { data, error } = await supabase.rpc('company_get_profile', { p_org: org.org_id });
       if (!error && data) setRow(data as Organization);
     }
@@ -558,6 +569,7 @@ function Locations({
   readOnly: boolean;
   onFlash: (f: { tone: 'success' | 'error'; text: string }) => void;
 }) {
+  const preview = usePreviewRpc();
   const [rows, setRows] = useState<OrganizationLocation[] | null>(null);
   const [city, setCity] = useState('');
   const [region, setRegion] = useState('');
@@ -566,10 +578,16 @@ function Locations({
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
-    if (!supabase) return;
+    if (preview) {
+      const data = (preview.readTable?.('organization_locations', { orgId }) as OrganizationLocation[] | undefined) ?? [];
+      setRows(data);
+      return;
+    }
+    const client = supabase;
+    if (!client) return;
     try {
       const data = await getCachedValue(`company:locations:${orgId}`, 60_000, async () => {
-        const result = await supabase
+        const result = await client
           .from('organization_locations')
           .select('*')
           .eq('org_id', orgId)
@@ -741,6 +759,7 @@ function Verification({
   onChanged: () => void | Promise<void>;
   onFlash: (f: { tone: 'success' | 'error'; text: string }) => void;
 }) {
+  const preview = usePreviewRpc();
   const { run, busy } = useRpcAction();
   const [docs, setDocs] = useState<OrganizationDocument[] | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -748,10 +767,16 @@ function Verification({
   const [tax, setTax] = useState(row.tax_id ?? '');
 
   const load = async () => {
-    if (!supabase) return;
+    if (preview) {
+      const data = (preview.readTable?.('organization_documents', { orgId: row.id }) as OrganizationDocument[] | undefined) ?? [];
+      setDocs(data);
+      return;
+    }
+    const client = supabase;
+    if (!client) return;
     try {
       const data = await getCachedValue(`company:documents:${row.id}`, 60_000, async () => {
-        const result = await supabase
+        const result = await client
           .from('organization_documents')
           .select('id, org_id, kind, file_path, original_name, created_at')
           .eq('org_id', row.id)
@@ -1123,7 +1148,7 @@ export function MyDetails({
   return (
     <Card title="Your details">
       <p className="muted-sm">
-        Shown to your team, and to candidates you message. Signed in as {profile.data?.me.email ?? '…'}.
+        Shown to your team, and to candidates you message. Signed in as {profile.data?.me?.email ?? '…'}.
       </p>
       <Form onSubmit={() => void save()} className="stack mt-4">
         <FormGrid>

@@ -4,7 +4,7 @@ HIRIZA is a recruitment marketplace with two halves of one platform: a **Candida
 
 This repository contains the React + TypeScript single-page application, Supabase SQL migrations, and Supabase Edge Functions.
 
-**Before changing anything that both sides touch, read [INTEGRATION_CONTRACT.md](INTEGRATION_CONTRACT.md).** It records the shared tables, the shared application-status enum, the organization capability matrix and the consent rules, and it is what keeps the two sides from drifting apart. For the current backend status, verification results and remaining external set-up, see [HIRIZA_BACKEND_ACCEPTANCE_2026-11-30.md](HIRIZA_BACKEND_ACCEPTANCE_2026-11-30.md); earlier reports are in [docs/history](docs/history/README.md). [docs/history/COMPANY_SIDE_DELIVERY.md](docs/history/COMPANY_SIDE_DELIVERY.md) describes how the Company Side was first delivered.
+**Before changing anything that both sides touch, read [INTEGRATION_CONTRACT.md](INTEGRATION_CONTRACT.md).** It records the shared tables, the shared application-status enum, the organization capability matrix and the consent rules, and it is what keeps the two sides from drifting apart. For the consolidated backend reference, see [HIRIZA_BACKEND_TECHNICAL_REFERENCE.md](HIRIZA_BACKEND_TECHNICAL_REFERENCE.md); for frontend architecture and QA, see [HIRIZA_FRONTEND_FINAL_REPORT.md](HIRIZA_FRONTEND_FINAL_REPORT.md); for performance and indexing, see [HIRIZA_PERFORMANCE_REPORT.md](HIRIZA_PERFORMANCE_REPORT.md); for local Company Portal preview access, see [HIRIZA_COMPANY_PREVIEW_ACCESS.md](HIRIZA_COMPANY_PREVIEW_ACCESS.md). Earlier historical reports are in [docs/history](docs/history/README.md).
 
 ### How an account becomes an employer
 
@@ -85,7 +85,7 @@ The frontend host (Netlify) needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KE
 
 ## UI and motion
 
-The landing page uses a signal-inspired dark hero, animated contour field, orbit and spark elements, floating readiness panel, reveal-on-scroll sections, responsive cards, and CSS-based route transitions. The light/dark theme respects system preference and remembers an explicit user choice. `prefers-reduced-motion` is respected; the content remains available when motion is reduced.
+The frontend uses the light-only **Trust Violet Pro** design system (`#FFFFFF` / `#F8F6FE` / `#F3EEFD` surfaces, `#6D3AD6` Violet, `#0B1230` Ink, `#4FB5A5` Sage Teal for passed states, `#F2A65A` Warm Apricot for skill gaps, and `#B42332` only for errors), with responsive cards, reveal-on-scroll sections, and CSS-based route transitions. `prefers-reduced-motion` is respected; all content remains available when motion is reduced. In local development (`npm run dev`), the Company Portal preview is available at `/dev/company-preview`.
 
 ## Tests
 

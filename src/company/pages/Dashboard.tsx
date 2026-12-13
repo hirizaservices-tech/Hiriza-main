@@ -23,34 +23,51 @@ import {
 /**
  * The recruitment overview. Every number comes from company_dashboard(), which
  * counts real rows; nothing on this page is estimated or placeheld.
- *
- * The current MVP exposes only the core Company dashboard. Advanced analytics
- * and interview tooling are deferred; the UI renders only the permitted core data.
  */
 export default function Dashboard() {
-  const { org, role, can, isVerified } = useCompany();
+  const { org, role, basePath, can, isVerified } = useCompany();
   const dash = useRpcQuery<CompanyDashboard>('company_dashboard', { p_org: org?.org_id }, { skip: !org });
   if (dash.error) return <ErrorState message={dash.error} onRetry={dash.reload} />;
 
   const d = dash.data;
   const apps = d?.applications;
   const canSeeCandidates = can('applicant.view');
+  const inPipeline = apps ? apps.in_review + apps.shortlisted + apps.interview + apps.offer : 0;
+
+  const pipelineStages = apps
+    ? [
+        { label: 'New', count: apps.new, tone: '' },
+        { label: 'In review', count: apps.in_review, tone: '' },
+        { label: 'Shortlisted', count: apps.shortlisted, tone: '' },
+        { label: 'Interview', count: apps.interview, tone: 'violet' },
+        { label: 'Offer', count: apps.offer, tone: 'violet' },
+        { label: 'Hired', count: apps.hired, tone: 'violet' },
+      ]
+    : [];
+  const maxStage = Math.max(1, ...pipelineStages.map((s) => s.count));
 
   return (
     <div className="stack-lg">
       <PageHeader
-        title={d ? `${d.organization.name}` : 'Dashboard'}
+        title={d ? d.organization.name : 'Dashboard'}
         subtitle={
           role
-            ? `You are signed in as ${ORG_ROLE_LABEL[role].toLowerCase()}. ${describeRole(role)}`
+            ? `Signed in as ${ORG_ROLE_LABEL[role].toLowerCase()}. ${describeRole(role)}`
             : undefined
         }
         actions={
-          can('job.write') ? (
-            <Link className="btn-primary btn-sm" to="/company/jobs/new">
-              Post a job
-            </Link>
-          ) : undefined
+          <div className="row">
+            {canSeeCandidates && (
+              <Link className="btn-secondary btn-sm" to={`${basePath}/applicants`}>
+                Review applicants
+              </Link>
+            )}
+            {can('job.write') && (
+              <Link className="btn-primary btn-sm" to={`${basePath}/jobs/new`}>
+                Post a job
+              </Link>
+            )}
+          </div>
         }
       />
 
@@ -60,13 +77,13 @@ export default function Dashboard() {
             <strong className="block">Your business is not verified yet.</strong>
             You can draft vacancies and set up your team now. Publishing a job unlocks once Hiriza has approved your organization.
           </span>
-          <Link className="btn-secondary btn-sm" to="/company/profile">
+          <Link className="btn-secondary btn-sm" to={`${basePath}/profile`}>
             Check verification
           </Link>
         </div>
       )}
 
-      {/* Headline figures */}
+      {/* Primary KPI strip */}
       {dash.loading && !d ? (
         <TileSkeleton count={4} />
       ) : (
@@ -75,49 +92,42 @@ export default function Dashboard() {
             <Tile
               label="Live jobs"
               value={d.jobs.published}
-              note={`${d.jobs.pending_review} in review · ${d.jobs.rejected} need changes · ${d.jobs.draft} draft · ${d.jobs.expired} expired`}
-              to={can('analytics.view') ? '/company/jobs' : undefined}
+              note={`${d.jobs.pending_review} in review · ${d.jobs.draft} draft · ${d.jobs.rejected} need changes`}
+              to={can('analytics.view') ? `${basePath}/jobs` : undefined}
             />
             {canSeeCandidates && apps && (
               <Tile
                 label="New applications"
                 value={apps.new}
-                note={`${apps.last_7_days} in the last 7 days`}
-                accent="violet"
-                to="/company/applicants?status=submitted"
+                note={`${apps.last_7_days} received in last 7 days`}
+                to={`${basePath}/applicants?status=submitted`}
               />
             )}
             {canSeeCandidates && apps && (
               <Tile
                 label="In the pipeline"
-                value={apps.in_review + apps.shortlisted + apps.interview + apps.offer}
-                note={`${apps.shortlisted} shortlisted, ${apps.interview} interviewing`}
-                accent="amber"
-                to="/company/applicants"
+                value={inPipeline}
+                note={`${apps.shortlisted} shortlisted · ${apps.interview} interviewing`}
+                to={`${basePath}/applicants`}
               />
+            )}
+            {canSeeCandidates && apps ? (
+              <Tile
+                label="Hired"
+                value={apps.hired}
+                note={`${d.candidates?.interested ?? 0} total applicants`}
+              />
+            ) : (
+              d.views && (
+                <Tile
+                  label="Job views (30d)"
+                  value={d.views.last_30_days.toLocaleString()}
+                  note={`${d.views.total.toLocaleString()} all time`}
+                />
+              )
             )}
           </div>
         )
-      )}
-
-      {d && d.candidates && (
-        <div className="tile-grid">
-          <Tile label="Interested candidates" value={d.candidates.interested} note="Distinct people who applied" accent="violet" />
-          <Tile label="Shortlisted" value={d.candidates.shortlisted} note="Reached shortlist or later" />
-          <Tile label="Hired" value={apps?.hired ?? 0} note="All time" accent="success" />
-        </div>
-      )}
-
-      {d && d.views && d.team && (
-        <div className="tile-grid">
-          <Tile label="Job views" value={d.views.last_30_days.toLocaleString()} note={`${d.views.total.toLocaleString()} all time`} />
-          <Tile
-            label="Team"
-            value={d.team.members}
-            note={d.team.pending_invitations > 0 ? `${d.team.pending_invitations} invitation pending` : 'No pending invitations'}
-          />
-          <Tile label="Total jobs" value={d.jobs.total} note={`${d.jobs.closed} closed`} />
-        </div>
       )}
 
       <div className="grid gap-5 lg:grid-cols-2">
@@ -126,7 +136,7 @@ export default function Dashboard() {
           <Card
             title="Latest applications"
             action={
-              <Link className="btn-quiet btn-sm" to="/company/applicants">
+              <Link className="btn-quiet btn-sm" to={`${basePath}/applicants`}>
                 View all
               </Link>
             }
@@ -138,19 +148,19 @@ export default function Dashboard() {
                 {d.recent_applications.map((a) => (
                   <li key={a.application_id}>
                     <Link
-                      to={`/company/applicants/${a.application_id}`}
-                      className="row justify-between rounded-xl border border-line p-3 hover:bg-mist"
+                      to={`${basePath}/applicants/${a.application_id}`}
+                      className="row justify-between rounded-xl border border-line p-3 transition-colors hover:bg-mist"
                     >
                       <span className="row min-w-0">
                         <Avatar name={a.candidate_name} size={34} />
                         <span className="min-w-0">
-                          <strong className="block truncate text-sm">
+                          <strong className="block truncate text-sm text-ink">
                             {a.candidate_name ?? 'Candidate'}
                           </strong>
                           <span className="muted-sm block truncate">{a.job_title}</span>
                         </span>
                       </span>
-                      <span className="row">
+                      <span className="row shrink-0">
                         <ApplicationStatusChip status={a.status} />
                         <span className="muted-sm hidden sm:inline">{relativeTime(a.applied_at)}</span>
                       </span>
@@ -169,7 +179,7 @@ export default function Dashboard() {
                 }
                 action={
                   can('job.write') ? (
-                    <Link className="btn-primary btn-sm" to="/company/jobs/new">
+                    <Link className="btn-primary btn-sm" to={`${basePath}/jobs/new`}>
                       Post a job
                     </Link>
                   ) : undefined
@@ -179,12 +189,77 @@ export default function Dashboard() {
           </Card>
         ) : (
           <Card title="Your access">
-            <p className="text-sm text-muted">
+            <p className="text-sm text-body">
               {role === 'analyst'
                 ? 'Advanced analytics and candidate discovery are deferred from the current Company MVP. You can access the core company and job summary.'
                 : 'Interview scheduling and assigned interview tools are deferred from the current Company MVP.'}
             </p>
           </Card>
+        )}
+
+        {/* Recruitment pipeline & workspace summary */}
+        {canSeeCandidates && apps ? (
+          <Card
+            title="Recruitment pipeline"
+            action={
+              <Link className="btn-quiet btn-sm" to={`${basePath}/applicants`}>
+                Open pipeline
+              </Link>
+            }
+          >
+            <div className="funnel">
+              {pipelineStages.map((s) => (
+                <div key={s.label} className="funnel-row">
+                  <span className="funnel-label">{s.label}</span>
+                  <div className="funnel-track">
+                    <div
+                      className="funnel-fill"
+                      data-tone={s.tone || undefined}
+                      style={{ width: s.count > 0 ? `${Math.max(8, Math.round((s.count / maxStage) * 100))}%` : '0%' }}
+                    >
+                      {s.count > 0 ? s.count : ''}
+                    </div>
+                  </div>
+                  <span className="funnel-value text-sm text-ink">{s.count}</span>
+                </div>
+              ))}
+            </div>
+            {d && d.views && d.team && (
+              <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-line pt-4 text-center">
+                <div>
+                  <dt className="muted-sm">Job views (30d)</dt>
+                  <dd className="mt-0.5 font-display text-base font-bold text-ink">{d.views.last_30_days.toLocaleString()}</dd>
+                </div>
+                <div>
+                  <dt className="muted-sm">Team members</dt>
+                  <dd className="mt-0.5 font-display text-base font-bold text-ink">{d.team.members}</dd>
+                </div>
+                <div>
+                  <dt className="muted-sm">Total jobs</dt>
+                  <dd className="mt-0.5 font-display text-base font-bold text-ink">{d.jobs.total}</dd>
+                </div>
+              </dl>
+            )}
+          </Card>
+        ) : (
+          d && d.views && d.team && (
+            <Card title="Workspace summary">
+              <dl className="grid grid-cols-3 gap-3 text-center">
+                <div>
+                  <dt className="muted-sm">Job views (30d)</dt>
+                  <dd className="mt-0.5 font-display text-base font-bold text-ink">{d.views.last_30_days.toLocaleString()}</dd>
+                </div>
+                <div>
+                  <dt className="muted-sm">Team members</dt>
+                  <dd className="mt-0.5 font-display text-base font-bold text-ink">{d.team.members}</dd>
+                </div>
+                <div>
+                  <dt className="muted-sm">Total jobs</dt>
+                  <dd className="mt-0.5 font-display text-base font-bold text-ink">{d.jobs.total}</dd>
+                </div>
+              </dl>
+            </Card>
+          )
         )}
       </div>
 
@@ -193,7 +268,7 @@ export default function Dashboard() {
         <Card
           title="Recent activity"
           action={
-            <Link className="btn-quiet btn-sm" to="/company/settings#activity">
+            <Link className="btn-quiet btn-sm" to={`${basePath}/settings#activity`}>
               Full log <IconExternal />
             </Link>
           }

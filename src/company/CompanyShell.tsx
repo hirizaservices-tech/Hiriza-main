@@ -6,6 +6,7 @@ import { useCompany } from './CompanyProvider';
 import { useRpcAction, useRpcQuery, signedUrl } from './useRpc';
 import {
   Avatar,
+  BackToTop,
   Chip,
   IconBell,
   IconBriefcase,
@@ -35,11 +36,12 @@ interface NavEntry {
 
 export default function CompanyShell() {
   const { signOut, email, fullName } = useAuth();
-  const { org, organizations, role, can, switchOrg, isVerified } = useCompany();
+  const { org, organizations, role, basePath, can, switchOrg, isVerified } = useCompany();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const switcherRef = useRef<HTMLDivElement>(null);
 
   // Dashboard figures double as the sidebar counts, so there is only one call.
   const dash = useRpcQuery<CompanyDashboard>('company_dashboard', { p_org: org?.org_id }, {
@@ -50,6 +52,27 @@ export default function CompanyShell() {
     setMenuOpen(false);
     setSwitcherOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!menuOpen && !switcherOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        setSwitcherOpen(false);
+      }
+    };
+    const onClick = (e: MouseEvent) => {
+      if (switcherOpen && switcherRef.current && !switcherRef.current.contains(e.target as Node)) {
+        setSwitcherOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onClick);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onClick);
+    };
+  }, [menuOpen, switcherOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -67,16 +90,16 @@ export default function CompanyShell() {
 
   const d = dash.data;
   const nav: NavEntry[] = [
-    { to: '/company', label: 'Dashboard', icon: IconGrid, end: true },
+    { to: basePath, label: 'Dashboard', icon: IconGrid, end: true },
     {
-      to: '/company/jobs',
+      to: `${basePath}/jobs`,
       label: 'Jobs',
       icon: IconBriefcase,
       capability: 'analytics.view',
       count: d?.jobs.published,
     },
     {
-      to: '/company/applicants',
+      to: `${basePath}/applicants`,
       label: 'Applicants',
       icon: IconUsers,
       capability: 'applicant.view',
@@ -85,15 +108,15 @@ export default function CompanyShell() {
   ];
 
   const orgNav: NavEntry[] = [
-    { to: '/company/profile', label: 'Company profile', icon: IconBuilding },
+    { to: `${basePath}/profile`, label: 'Company profile', icon: IconBuilding },
     {
-      to: '/company/team',
+      to: `${basePath}/team`,
       label: 'Team',
       icon: IconUsers,
       capability: 'org.members',
       count: d?.team?.pending_invitations,
     },
-    { to: '/company/settings', label: 'Settings', icon: IconCog },
+    { to: `${basePath}/settings`, label: 'Settings', icon: IconCog },
   ];
 
   const visible = (entries: NavEntry[]) => entries.filter((e) => !e.capability || can(e.capability));
@@ -105,7 +128,7 @@ export default function CompanyShell() {
       </Link>
 
       {/* Organization switcher */}
-      <div className="relative px-0.5">
+      <div className="relative px-0.5" ref={switcherRef}>
         <button
           className="org-switch"
           aria-expanded={switcherOpen}
@@ -128,7 +151,7 @@ export default function CompanyShell() {
         </button>
         {switcherOpen && organizations.length > 1 && (
           <ul
-            className="card absolute inset-x-0.5 z-20 mt-1 overflow-hidden p-1"
+            className="card popover-in absolute inset-x-0.5 z-20 mt-1 overflow-hidden p-1"
             role="listbox"
             aria-label="Switch organization"
           >
@@ -156,7 +179,7 @@ export default function CompanyShell() {
       </div>
 
       {!isVerified && (
-        <Link to="/company/profile" className="mt-2 block">
+        <Link to={`${basePath}/profile`} className="mt-2 block">
           <div className="banner banner-warn" style={{ padding: '.6rem .7rem', fontSize: '.78rem' }}>
             <span className="banner-grow">
               <strong className="block">Not verified yet</strong>
@@ -208,6 +231,10 @@ export default function CompanyShell() {
           <button className="btn-secondary btn-sm mt-2 w-full" onClick={() => void signOut()}>
             Sign out
           </button>
+          <div className="mt-2.5 flex items-center justify-between px-0.5 text-xs text-muted">
+            <Link to="/employer-terms" className="hover:text-brand">Employer terms</Link>
+            <Link to="/professional-access" className="hover:text-brand">Help</Link>
+          </div>
         </div>
       </div>
     </div>
@@ -215,6 +242,12 @@ export default function CompanyShell() {
 
   return (
     <div className="workspace">
+      <a
+        href="#company-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink focus:shadow-md"
+      >
+        Skip to content
+      </a>
       {/* Phone and tablet bar */}
       <div className="sticky top-0 z-40 flex h-14 items-center justify-between gap-2 border-b border-line bg-paper px-4 lg:hidden">
         <Link to="/" aria-label="Hiriza home">
@@ -235,7 +268,7 @@ export default function CompanyShell() {
       {menuOpen && (
         <div
           id="company-drawer"
-          className="fixed inset-x-0 bottom-0 top-14 z-30 overflow-y-auto border-b border-line bg-paper p-4 lg:hidden"
+          className="mobile-drawer fixed inset-x-0 bottom-0 top-14 z-30 overflow-y-auto border-b border-line bg-paper p-4 lg:hidden"
         >
           {sidebar}
         </div>
@@ -243,7 +276,7 @@ export default function CompanyShell() {
 
       <div className="workspace-grid">
         <aside className="wsidebar hidden lg:flex">{sidebar}</aside>
-        <main className="workspace-main">
+        <main id="company-main" className="workspace-main">
           <div className="workspace-inner">
             {/* Desktop top row: verification state and account tools */}
             <div className="mb-5 hidden items-center justify-between gap-3 lg:flex">
@@ -255,10 +288,13 @@ export default function CompanyShell() {
                 <NotificationBell />
               </div>
             </div>
-            <Outlet />
+            <div key={location.pathname} className="outlet-transition">
+              <Outlet />
+            </div>
           </div>
         </main>
       </div>
+      <BackToTop />
     </div>
   );
 }
@@ -314,7 +350,7 @@ function NotificationBell() {
       </button>
       {open && (
         <div
-          className="card absolute right-0 z-30 mt-2 w-[min(92vw,22rem)] overflow-hidden"
+          className="card popover-in absolute right-0 z-30 mt-2 w-[min(92vw,22rem)] overflow-hidden"
           role="region"
           aria-label="Notifications"
         >

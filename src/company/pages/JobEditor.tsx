@@ -102,7 +102,7 @@ export default function JobEditor() {
   const { jobId } = useParams<{ jobId: string }>();
   const isNew = !jobId || jobId === 'new';
   const navigate = useNavigate();
-  const { org, can, isVerified } = useCompany();
+  const { org, basePath, can, isVerified } = useCompany();
   const { run, busy } = useRpcAction();
 
   const [tab, setTab] = useState<Tab>('details');
@@ -373,7 +373,7 @@ export default function JobEditor() {
         ? 'Saved. If you changed the content of the advert, it has gone back to the moderator and is offline until approved.'
         : 'Saved.',
     });
-    if (isNew) navigate(`/company/jobs/${id}`, { replace: true });
+    if (isNew) navigate(`${basePath}/jobs/${id}`, { replace: true });
     else existing.reload();
     return id;
   }
@@ -399,7 +399,7 @@ export default function JobEditor() {
       setFlash({ tone: 'error', text: res.message });
       return;
     }
-    navigate('/company/jobs');
+    navigate(`${basePath}/jobs`);
   }
 
   if (!can('job.write')) {
@@ -431,7 +431,7 @@ export default function JobEditor() {
         }
         actions={
           <>
-            <Link className="btn-quiet btn-sm" to="/company/jobs">
+            <Link className="btn-quiet btn-sm" to={`${basePath}/jobs`}>
               Back to jobs
             </Link>
             <button className="btn-secondary btn-sm" disabled={busy} onClick={() => void save()}>
@@ -496,7 +496,7 @@ export default function JobEditor() {
             Drafts are fine without verification. Publishing is not: Hiriza approves every employer
             before their adverts can reach candidates.
           </span>
-          <Link className="btn-secondary btn-sm" to="/company/profile">
+          <Link className="btn-secondary btn-sm" to={`${basePath}/profile`}>
             Verification
           </Link>
         </div>

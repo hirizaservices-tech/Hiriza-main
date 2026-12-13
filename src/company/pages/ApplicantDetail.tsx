@@ -7,6 +7,7 @@ import {
   Avatar,
   Card,
   Chip,
+  CopyButton,
   Dialog,
   EmptyState,
   ErrorState,
@@ -56,7 +57,7 @@ type Tab = 'profile' | 'screening' | 'assessments' | 'history' | 'notes';
  */
 export default function ApplicantDetail() {
   const { applicationId } = useParams<{ applicationId: string }>();
-  const { org, can } = useCompany();
+  const { org, basePath, can } = useCompany();
   const { run, busy } = useRpcAction();
 
   const [tab, setTab] = useState<Tab>('profile');
@@ -157,7 +158,7 @@ export default function ApplicantDetail() {
         title={candidate.full_name ?? 'Candidate'}
         subtitle={`Applied for ${job.title} · ${relativeTime(app.applied_at)}`}
         actions={
-          <Link className="btn-quiet btn-sm" to="/company/applicants">
+          <Link className="btn-quiet btn-sm" to={`${basePath}/applicants`}>
             Back to applicants
           </Link>
         }
@@ -234,7 +235,12 @@ export default function ApplicantDetail() {
                   <p className="listing-meta">
                     {candidate.career_track && <span>{candidate.career_track}</span>}
                     {candidate.location && <span>{candidate.location}</span>}
-                    {candidate.email && <span>{candidate.email}</span>}
+                    {candidate.email && (
+                      <span className="inline-flex items-center gap-1">
+                        {candidate.email}
+                        <CopyButton value={candidate.email} label="Copy email" />
+                      </span>
+                    )}
                     {candidate.phone && <span>{candidate.phone}</span>}
                     {!candidate.email && !candidate.phone && <span>Contact details hidden until shortlisted</span>}
                   </p>
@@ -362,7 +368,7 @@ export default function ApplicantDetail() {
           {tab === 'assessments' && (
             <Card title="Hiriza assessment results">
               <p className="muted-sm">
-                Only real, non-simulated results are shown. These come from the candidate's own
+                Only verified, non-simulated results are shown. These come from the candidate's own
                 assessments on the platform.
               </p>
               {assessments.length === 0 ? (

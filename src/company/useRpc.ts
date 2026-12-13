@@ -1,7 +1,31 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
 import type { PostgrestError } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { functionMessage } from '../lib/errors';
+
+export interface PreviewRpcHandler {
+  query: (fn: string, args: Record<string, unknown>) => unknown;
+  action: (
+    fn: string,
+    args: Record<string, unknown>,
+  ) => Promise<{ ok: true; data: unknown } | { ok: false; message: string }>;
+  /** Optional revision counter so useRpcQuery refreshes when local preview state mutates. */
+  revision?: number;
+  /** Optional sample direct table reads for CompanyProfile/JobEditor in DEV preview. */
+  readTable?: (table: string, args?: Record<string, unknown>) => unknown;
+  mutateTable?: (table: string, op: string, args?: Record<string, unknown>) => Promise<{ error: { message: string } | null; data?: unknown }>;
+}
+
+/**
+ * Development-only context for /dev/company-preview. Always null in production
+ * and on all normal routes so Supabase RPCs run unmodified.
+ */
+export const PreviewRpcContext = createContext<PreviewRpcHandler | null>(null);
+
+export function usePreviewRpc(): PreviewRpcHandler | null {
+  const ctx = useContext(PreviewRpcContext);
+  return import.meta.env.DEV ? ctx : null;
+}
 
 /**
  * Small data layer over the Supabase RPC calls the Company Side uses.
@@ -84,6 +108,7 @@ export function useRpcQuery<T>(
   args: Record<string, unknown> = {},
   options: { fallbackError?: string; skip?: boolean; cacheTtlMs?: number } = {},
 ): QueryState<T> {
+  const preview = usePreviewRpc();
   const { fallbackError = 'We could not load this. Try again in a moment.', skip = false, cacheTtlMs = 0 } = options;
   const [data, setDataState] = useState<T | null>(null);
   const dataRef = useRef<T | null>(null);
@@ -101,6 +126,21 @@ export function useRpcQuery<T>(
 
   useEffect(() => {
     if (!fn || skip) {
+      setLoading(false);
+      return;
+    }
+    if (preview) {
+      try {
+        const result = preview.query(fn, JSON.parse(argsKey) as Record<string, unknown>);
+        const value = (result ?? null) as T | null;
+        dataRef.current = value;
+        setDataState(value);
+        setError(null);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : fallbackError);
+        dataRef.current = null;
+        setDataState(null);
+      }
       setLoading(false);
       return;
     }
@@ -161,7 +201,7 @@ export function useRpcQuery<T>(
     return () => {
       if (requestId.current === id) requestId.current += 1;
     };
-  }, [fn, argsKey, cacheKey, skip, tick, fallbackError, cacheTtlMs]);
+  }, [fn, argsKey, cacheKey, skip, tick, fallbackError, cacheTtlMs, preview, preview?.revision]);
 
   const setCachedData = useCallback((value: SetStateAction<T | null>) => {
     // An optimistic write supersedes any read that began before it.
@@ -189,6 +229,7 @@ export function useRpcQuery<T>(
  * caller can decide what to do next, and never throws.
  */
 export function useRpcAction() {
+  const preview = usePreviewRpc();
   const pending = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -199,6 +240,19 @@ export function useRpcAction() {
       args: Record<string, unknown> = {},
       fallbackError = 'That did not work. Try again.',
     ): Promise<{ ok: true; data: T } | { ok: false; message: string }> => {
+      if (preview) {
+        pending.current += 1;
+        setBusy(true);
+        setError(null);
+        try {
+          const res = await preview.action(fn, args);
+          if (!res.ok) setError(res.message);
+          return res as { ok: true; data: T } | { ok: false; message: string };
+        } finally {
+          pending.current = Math.max(0, pending.current - 1);
+          setBusy(pending.current > 0);
+        }
+      }
       if (!supabase) return { ok: false, message: 'The backend is not connected.' };
       pending.current += 1;
       setBusy(true);
@@ -220,7 +274,7 @@ export function useRpcAction() {
         setBusy(pending.current > 0);
       }
     },
-    [],
+    [preview],
   );
 
   return { run, busy, error, clearError: useCallback(() => setError(null), []) };

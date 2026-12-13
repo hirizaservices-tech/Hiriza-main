@@ -256,7 +256,6 @@ export function Tile({
   label,
   value,
   note,
-  accent = 'brand',
   to,
 }: {
   label: string;
@@ -267,7 +266,6 @@ export function Tile({
 }) {
   const inner = (
     <>
-      <span className={`tile-accent ${accent !== 'brand' ? `tile-accent-${accent}` : ''}`} aria-hidden="true" />
       <p className="tile-label">{label}</p>
       <p className="tile-value">{value}</p>
       {note && <p className="tile-note">{note}</p>}
@@ -281,6 +279,61 @@ export function Tile({
     );
   }
   return <div className="tile">{inner}</div>;
+}
+
+export function CopyButton({
+  value,
+  label = 'Copy',
+}: {
+  value: string;
+  label?: string;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  async function onCopy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* Clipboard API may be unavailable in insecure contexts. */
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      className="btn-quiet btn-sm"
+      onClick={() => void onCopy()}
+      aria-label={copied ? 'Copied to clipboard' : label}
+    >
+      {copied ? 'Copied' : label}
+    </button>
+  );
+}
+
+export function BackToTop() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setVisible(window.scrollY > 480);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <button
+      type="button"
+      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      aria-label="Back to top"
+      className="back-to-top btn-secondary btn-sm fixed bottom-5 right-5 z-30 shadow-md"
+    >
+      Back to top
+    </button>
+  );
 }
 
 // ---------------------------------------------------------------------------

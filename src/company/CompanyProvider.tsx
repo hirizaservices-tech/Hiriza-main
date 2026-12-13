@@ -19,7 +19,7 @@ import type { CompanyOnboarding, CompanySession, MyOrganization, OrgRole } from 
  * `can()` only decides what to render. The database checks the same matrix on
  * every privileged read and write, so a tampered client gains nothing.
  */
-interface CompanyState {
+export interface CompanyState {
   loading: boolean;
   error: string | null;
   /** Every organization this account is an active member of. */
@@ -33,12 +33,14 @@ interface CompanyState {
   onboarding: CompanyOnboarding | null;
   /** company_session(): email confirmation and membership state, re-read on focus. */
   session: CompanySession | null;
+  /** Route prefix ('/company' in production, '/dev/company-preview' in DEV preview). */
+  basePath: string;
   can: (capability: Capability) => boolean;
   switchOrg: (orgId: string) => void;
   refresh: () => Promise<void>;
 }
 
-const CompanyContext = createContext<CompanyState | null>(null);
+export const CompanyContext = createContext<CompanyState | null>(null);
 
 const STORAGE_KEY = 'hiriza.company.org';
 
@@ -140,6 +142,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
       isVerified: org?.verification_status === 'verified',
       onboarding,
       session: companySession,
+      basePath: '/company',
       can: (capability: Capability) => roleCan(currentRole, capability),
       switchOrg,
       refresh: load,

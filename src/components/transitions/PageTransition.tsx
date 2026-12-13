@@ -4,11 +4,17 @@ import { useLocation } from 'react-router-dom';
 interface PageTransitionProps { children: ReactNode }
 type Direction = 'initial' | 'forward' | 'back' | 'lateral';
 
-/** CSS route transition with direction-aware motion; avoids experimental React ViewTransition exports. */
+/**
+ * CSS route transition with direction-aware motion; avoids experimental React ViewTransition exports.
+ * Keys on the top-level route group so query-string changes and intra-workspace navigation
+ * never remount persistent sidebars or steal focus from search/filter inputs.
+ */
 export function PageTransition({ children }: PageTransitionProps) {
   const location = useLocation();
   const previous = useRef<{ pathname: string; depth: number } | null>(null);
-  const depth = location.pathname.split('/').filter(Boolean).length;
+  const segments = location.pathname.split('/').filter(Boolean);
+  const depth = segments.length;
+  const routeGroup = segments[0] ?? 'public';
   const direction: Direction = !previous.current
     ? 'initial'
     : depth > previous.current.depth
@@ -24,7 +30,7 @@ export function PageTransition({ children }: PageTransitionProps) {
 
   return (
     <div
-      key={`${location.pathname}${location.search}`}
+      key={routeGroup}
       className="page-transition"
       data-route-depth={depth}
       data-navigation-direction={direction}

@@ -33,8 +33,9 @@ type Filter = 'all' | JobStatus;
  * straight from company_list_jobs(); the page never adds them up itself.
  */
 export default function Jobs() {
-  const { org, can, isVerified } = useCompany();
+  const { org, basePath, can, isVerified } = useCompany();
   const [filter, setFilter] = useState<Filter>('all');
+  const [query, setQuery] = useState('');
   const [flash, setFlash] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [confirm, setConfirm] = useState<{ job: CompanyJobRow; next: JobStatus } | null>(null);
   const { run, busy } = useRpcAction();
@@ -46,7 +47,17 @@ export default function Jobs() {
   );
 
   const rows = jobs.data ?? [];
-  const shown = filter === 'all' ? rows : rows.filter((j) => j.status === filter);
+  const qLower = query.trim().toLowerCase();
+  const statusFiltered = filter === 'all' ? rows : rows.filter((j) => j.status === filter);
+  const shown = qLower
+    ? statusFiltered.filter(
+        (j) =>
+          j.title.toLowerCase().includes(qLower) ||
+          (j.track_name ?? '').toLowerCase().includes(qLower) ||
+          (j.location_city ?? '').toLowerCase().includes(qLower) ||
+          (j.location_country ?? '').toLowerCase().includes(qLower),
+      )
+    : statusFiltered;
   const count = (s: JobStatus) => rows.filter((j) => j.status === s).length;
 
   async function setStatus(job: CompanyJobRow, next: JobStatus) {
@@ -104,7 +115,7 @@ export default function Jobs() {
         subtitle="Create, publish, pause and close your vacancies. Published vacancies appear in candidate job search straight away."
         actions={
           can('job.write') ? (
-            <Link className="btn-primary btn-sm" to="/company/jobs/new">
+            <Link className="btn-primary btn-sm" to={`${basePath}/jobs/new`}>
               <IconPlus /> Post a job
             </Link>
           ) : undefined
@@ -122,7 +133,7 @@ export default function Jobs() {
           <span className="banner-grow">
             You can write and save drafts now. Submitting for review unlocks when Hiriza verifies your business.
           </span>
-          <Link className="btn-secondary btn-sm" to="/company/profile">
+          <Link className="btn-secondary btn-sm" to={`${basePath}/profile`}>
             Verification
           </Link>
         </div>
@@ -144,6 +155,30 @@ export default function Jobs() {
         ]}
       />
 
+      {rows.length > 0 && (
+        <div className="filter-bar">
+          <div className="filter-field filter-grow">
+            <label htmlFor="cj-search">Search vacancies</label>
+            <input
+              id="cj-search"
+              type="search"
+              className="input"
+              placeholder="Filter by title, location, or track…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          {query && (
+            <button type="button" className="btn-quiet btn-sm" onClick={() => setQuery('')}>
+              Clear search
+            </button>
+          )}
+          <p className="muted-sm w-full sm:w-auto sm:self-center">
+            Lifecycle: Draft → In review → Live (45 days) → Paused / Closed
+          </p>
+        </div>
+      )}
+
       {jobs.loading && rows.length === 0 ? (
         <Loading label="Loading your vacancies" rows={3} />
       ) : jobs.error ? (
@@ -159,7 +194,7 @@ export default function Jobs() {
           }
           action={
             can('job.write') && rows.length === 0 ? (
-              <Link className="btn-primary btn-sm" to="/company/jobs/new">
+              <Link className="btn-primary btn-sm" to={`${basePath}/jobs/new`}>
                 Post a job
               </Link>
             ) : undefined
@@ -169,11 +204,11 @@ export default function Jobs() {
         <div className="stack-sm">
           {shown.map((job) => (
             <article key={job.job_id} className="listing">
-              <div className="row justify-between gap-3">
-                <div className="min-w-0">
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                <div className="min-w-0 flex-1">
                   <div className="row">
                     <h2 className="listing-title truncate-1">
-                      <Link to={`/company/jobs/${job.job_id}`} className="hover:text-brand">
+                      <Link to={`${basePath}/jobs/${job.job_id}`} className="hover:text-brand">
                         {job.title}
                       </Link>
                     </h2>
@@ -264,13 +299,13 @@ export default function Jobs() {
 
               <div className="row mt-3 justify-end border-t border-line pt-3">
                 {can('applicant.view') && job.application_count > 0 && (
-                  <Link className="btn-secondary btn-sm" to={`/company/applicants?job=${job.job_id}`}>
+                  <Link className="btn-secondary btn-sm" to={`${basePath}/applicants?job=${job.job_id}`}>
                     {job.application_count} applicant{job.application_count === 1 ? '' : 's'}
                   </Link>
                 )}
                 {can('job.write') && (
                   <>
-                    <Link className="btn-secondary btn-sm" to={`/company/jobs/${job.job_id}`}>
+                    <Link className="btn-secondary btn-sm" to={`${basePath}/jobs/${job.job_id}`}>
                       Edit
                     </Link>
                     <button className="btn-quiet btn-sm" disabled={busy} onClick={() => void duplicate(job)}>

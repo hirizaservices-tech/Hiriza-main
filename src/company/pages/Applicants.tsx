@@ -42,7 +42,7 @@ const PAGE = 25;
  * company_list_applications(), which refuses anyone without applicant.view.
  */
 export default function Applicants() {
-  const { org, can } = useCompany();
+  const { org, basePath, can } = useCompany();
   const [params, setParams] = useSearchParams();
   const { run, busy } = useRpcAction();
 
@@ -283,7 +283,7 @@ export default function Applicants() {
                 Clear filters
               </button>
             ) : (
-              <Link className="btn-primary btn-sm" to="/company/jobs">
+              <Link className="btn-primary btn-sm" to={`${basePath}/jobs`}>
                 View your jobs
               </Link>
             )
@@ -334,7 +334,7 @@ export default function Applicants() {
                     )}
                     <td>
                       <Link
-                        to={`/company/applicants/${r.application_id}`}
+                        to={`${basePath}/applicants/${r.application_id}`}
                         className="row min-w-0 hover:text-brand"
                       >
                         <Avatar name={r.candidate_name} size={32} />
@@ -376,7 +376,7 @@ export default function Applicants() {
                       <span title={formatDate(r.applied_at)}>{relativeTime(r.applied_at)}</span>
                     </td>
                     <td>
-                      <Link className="btn-secondary btn-sm" to={`/company/applicants/${r.application_id}`}>
+                      <Link className="btn-secondary btn-sm" to={`${basePath}/applicants/${r.application_id}`}>
                         Review
                       </Link>
                     </td>
@@ -451,6 +451,7 @@ export default function Applicants() {
 // ---------------------------------------------------------------------------
 
 function Pipeline({ rows }: { rows: ApplicantRow[] }) {
+  const { basePath } = useCompany();
   const byStage = PIPELINE_STAGES.map((stage) => ({
     stage,
     items: rows.filter((r) => r.status === stage),
@@ -469,7 +470,7 @@ function Pipeline({ rows }: { rows: ApplicantRow[] }) {
             <div className="pipeline-body">
               {items.length === 0 && <p className="muted-sm px-1">Nobody here.</p>}
               {items.map((r) => (
-                <Link key={r.application_id} to={`/company/applicants/${r.application_id}`} className="pipeline-card">
+                <Link key={r.application_id} to={`${basePath}/applicants/${r.application_id}`} className="pipeline-card">
                   <span className="row min-w-0">
                     <Avatar name={r.candidate_name} size={26} />
                     <span className="min-w-0 flex-1">
@@ -498,7 +499,7 @@ function Pipeline({ rows }: { rows: ApplicantRow[] }) {
             {closed.slice(0, 12).map((r) => (
               <li key={r.application_id}>
                 <Link
-                  to={`/company/applicants/${r.application_id}`}
+                  to={`${basePath}/applicants/${r.application_id}`}
                   className="row justify-between rounded-lg px-2 py-1.5 hover:bg-mist"
                 >
                   <span className="row min-w-0">

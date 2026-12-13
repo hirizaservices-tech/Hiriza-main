@@ -5,7 +5,7 @@ import type { AccountKind, AccountStatus, AppRole } from '../types/domain';
 
 export type { AppRole, AccountStatus, AccountKind };
 
-interface AuthState {
+export interface AuthState {
   loading: boolean;
   session: Session | null;
   /** Loaded from the trusted user_roles table, never from client-supplied data. */
@@ -23,7 +23,7 @@ interface AuthState {
   refresh: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthState | null>(null);
+export const AuthContext = createContext<AuthState | null>(null);
 
 export const ROLE_HOME: Record<AppRole, string> = {
   student: '/student',

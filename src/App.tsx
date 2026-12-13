@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react';
 import { PageTransition } from './components/transitions';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { RequireRole } from './auth/RequireRole';
@@ -52,6 +53,10 @@ import CompanySettings from './company/pages/Settings';
 import JoinTeam from './company/pages/JoinTeam';
 
 import PlannedDashboard from './pages/dashboards/PlannedDashboard';
+
+const DevCompanyPreview = import.meta.env.DEV
+  ? lazy(() => import('./company/preview/CompanyPreviewApp'))
+  : null;
 
 export default function App() {
   return (
@@ -175,6 +180,18 @@ export default function App() {
           <Route path="scores" element={<AdminScores />} />
           <Route path="audit" element={<AdminAudit />} />
         </Route>
+
+        {/* Development-only Company Portal Preview Mode; dead-code eliminated in production */}
+        {import.meta.env.DEV && DevCompanyPreview && (
+          <Route
+            path="/dev/company-preview/*"
+            element={
+              <Suspense fallback={<div className="p-8 text-sm text-muted">Loading preview…</div>}>
+                <DevCompanyPreview />
+              </Suspense>
+            }
+          />
+        )}
 
         <Route path="*" element={<NotFound />} />
       </Routes>
